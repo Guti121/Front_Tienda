@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { router } from "expo-router";
+import { useSelector } from "react-redux";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -48,6 +50,8 @@ export default function Caja() {
   const { colors, spacing, radii } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const role = useSelector((state) => state.user.user?.typeUser);
+  const puedeVerHistorial = role === "creator" || role === "admin";
 
   const { data: actual, isLoading: loadingActual } = useQuery({
     queryKey: ["caja", "actual"],
@@ -158,9 +162,32 @@ export default function Caja() {
     return (
       <Screen scroll>
         <View style={{ gap: spacing.lg }}>
-          <Text variant="title" weight="bold">
-            Caja
-          </Text>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <Text variant="title" weight="bold">
+              Caja
+            </Text>
+            {puedeVerHistorial ? (
+              <Pressable
+                onPress={() => router.push("/drawer/cajaHistorialDrawer")}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: spacing.xxs,
+                }}
+              >
+                <Icon name="archive-outline" size={16} color={colors.primary} />
+                <Text variant="small" color="primary">
+                  Historial
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
           <Text muted>
             No hay una caja abierta. Abrí una para empezar a facturar.
           </Text>
@@ -186,14 +213,37 @@ export default function Caja() {
   return (
     <Screen scroll>
       <View style={{ gap: spacing.lg }}>
-        <View>
-          <Text variant="title" weight="bold">
-            Caja abierta
-          </Text>
-          <Text variant="small" muted>
-            Desde {new Date(actual.abierta_en).toLocaleString("es-CO")} ·{" "}
-            {actual.abierta_por}
-          </Text>
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+          }}
+        >
+          <View>
+            <Text variant="title" weight="bold">
+              Caja abierta
+            </Text>
+            <Text variant="small" muted>
+              Desde {new Date(actual.abierta_en).toLocaleString("es-CO")} ·{" "}
+              {actual.abierta_por}
+            </Text>
+          </View>
+          {puedeVerHistorial ? (
+            <Pressable
+              onPress={() => router.push("/drawer/cajaHistorialDrawer")}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.xxs,
+              }}
+            >
+              <Icon name="archive-outline" size={16} color={colors.primary} />
+              <Text variant="small" color="primary">
+                Historial
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {loadingResumen || !resumen ? (
@@ -306,11 +356,15 @@ export default function Caja() {
           value={movMotivo}
           onChangeText={setMovMotivo}
           placeholder={
-            movTipo === "ingreso" ? "Ej. Vuelto inicial" : "Ej. Compra de insumos"
+            movTipo === "ingreso"
+              ? "Ej. Vuelto inicial"
+              : "Ej. Compra de insumos"
           }
         />
         <Button
-          title={movTipo === "ingreso" ? "Registrar ingreso" : "Registrar retiro"}
+          title={
+            movTipo === "ingreso" ? "Registrar ingreso" : "Registrar retiro"
+          }
           onPress={() => movimiento.mutate()}
           loading={movimiento.isPending}
           disabled={!movMonto || !movMotivo.trim()}

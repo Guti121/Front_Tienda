@@ -55,6 +55,11 @@ export const NAV = {
     icon: "cash-multiple",
     roles: ["creator", "admin", "worker"],
   },
+  cajaHistorialDrawer: {
+    title: "Historial de caja",
+    icon: "archive-outline",
+    roles: ["creator", "admin"],
+  },
   stocktaking: {
     title: "Inventario",
     icon: "clipboard-list-outline",
