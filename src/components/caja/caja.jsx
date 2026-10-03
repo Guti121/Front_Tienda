@@ -173,19 +173,16 @@ export default function Caja() {
               Caja
             </Text>
             {puedeVerHistorial ? (
-              <Pressable
+              <Button
+                title="Historial"
+                variant="secondary"
+                size="sm"
+                fullWidth={false}
+                left={
+                  <Icon name="archive-outline" size={18} color={colors.text} />
+                }
                 onPress={() => router.push("/drawer/cajaHistorialDrawer")}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: spacing.xxs,
-                }}
-              >
-                <Icon name="archive-outline" size={16} color={colors.primary} />
-                <Text variant="small" color="primary">
-                  Historial
-                </Text>
-              </Pressable>
+              />
             ) : null}
           </View>
           <Text muted>
@@ -230,19 +227,16 @@ export default function Caja() {
             </Text>
           </View>
           {puedeVerHistorial ? (
-            <Pressable
+            <Button
+              title="Historial"
+              variant="secondary"
+              size="sm"
+              fullWidth={false}
+              left={
+                <Icon name="archive-outline" size={18} color={colors.text} />
+              }
               onPress={() => router.push("/drawer/cajaHistorialDrawer")}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.xxs,
-              }}
-            >
-              <Icon name="archive-outline" size={16} color={colors.primary} />
-              <Text variant="small" color="primary">
-                Historial
-              </Text>
-            </Pressable>
+            />
           ) : null}
         </View>
 
