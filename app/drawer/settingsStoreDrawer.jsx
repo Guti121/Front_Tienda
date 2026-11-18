@@ -30,6 +30,12 @@ const OPTIONS = [
     subtitle: "Base para el precio sugerido",
     route: "/myStoreSettings/costsMyStoreDrawer",
   },
+  {
+    icon: "credit-card-outline",
+    title: "Pagos en línea",
+    subtitle: "Conecta tu cuenta de ePayco",
+    route: "/myStoreSettings/pagoOnlineDrawer",
+  },
 ];
 
 export default function SettingsStoreDrawer() {

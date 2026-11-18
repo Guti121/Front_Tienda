@@ -60,6 +60,11 @@ export const NAV = {
     icon: "archive-outline",
     roles: ["creator", "admin"],
   },
+  pedidosDrawer: {
+    title: "Pedidos",
+    icon: "truck-delivery-outline",
+    roles: ["creator", "admin", "worker"],
+  },
   stocktaking: {
     title: "Inventario",
     icon: "clipboard-list-outline",

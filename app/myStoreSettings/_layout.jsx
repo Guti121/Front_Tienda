@@ -36,6 +36,14 @@ export default function MyStoreLayout() {
           headerShown: true,
         }}
       />
+      <Stack.Screen
+        name="pagoOnlineDrawer"
+        options={{
+          animation: "fade",
+          title: "Pagos en línea",
+          headerShown: true,
+        }}
+      />
     </Stack>
   );
 }
