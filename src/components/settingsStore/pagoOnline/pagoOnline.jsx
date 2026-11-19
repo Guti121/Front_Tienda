@@ -21,20 +21,6 @@ import {
   useToast,
 } from "../../../ui";
 
-const EMPTY = {
-  acepta_pago_online: false,
-  epayco_public_key: "",
-  epayco_p_cust_id_cliente: "",
-  epayco_p_key: "",
-  epayco_test_mode: true,
-};
-// La llave privada NUNCA se precarga (el backend no la devuelve) — es su
-// propio campo, separado del resto del form.
-const CAMPOS_TEXTO_BOOL = Object.keys(EMPTY);
-
-const seedFrom = (data) =>
-  Object.fromEntries(CAMPOS_TEXTO_BOOL.map((k) => [k, data?.[k] ?? EMPTY[k]]));
-
 export default function PagoOnline() {
   const { colors, spacing } = useTheme();
   const toast = useToast();
@@ -47,35 +33,31 @@ export default function PagoOnline() {
     queryFn: retrievePagoOnlineConfig,
   });
 
-  const [form, setForm] = useState(EMPTY);
-  const [privateKey, setPrivateKey] = useState("");
+  const [aceptaPagoOnline, setAceptaPagoOnline] = useState(false);
+  const [accessToken, setAccessToken] = useState("");
   const [editable, setEditable] = useState(false);
 
   useEffect(() => {
-    if (data) setForm(seedFrom(data));
+    if (data) setAceptaPagoOnline(data.acepta_pago_online ?? false);
   }, [data]);
 
   const dirty =
-    CAMPOS_TEXTO_BOOL.some(
-      (k) => (form[k] ?? EMPTY[k]) !== (data?.[k] ?? EMPTY[k]),
-    ) || Boolean(privateKey);
-
-  const set = (patch) => setForm((p) => ({ ...p, ...patch }));
+    aceptaPagoOnline !== (data?.acepta_pago_online ?? false) ||
+    Boolean(accessToken);
 
   const save = useMutation({
     mutationFn: () => {
       const patch = {};
-      CAMPOS_TEXTO_BOOL.forEach((k) => {
-        if ((form[k] ?? EMPTY[k]) !== (data?.[k] ?? EMPTY[k]))
-          patch[k] = form[k];
-      });
-      if (privateKey) patch.epayco_private_key = privateKey;
+      if (aceptaPagoOnline !== (data?.acepta_pago_online ?? false)) {
+        patch.acepta_pago_online = aceptaPagoOnline;
+      }
+      if (accessToken) patch.mercadopago_access_token = accessToken;
       return updatePagoOnlineConfig(patch);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pagoOnlineConfig"] });
       setEditable(false);
-      setPrivateKey("");
+      setAccessToken("");
       toast.success("Pago en línea actualizado");
     },
     onError: (err) =>
@@ -98,71 +80,39 @@ export default function PagoOnline() {
   return (
     <Screen scroll contentStyle={{ gap: spacing.lg }}>
       <Text variant="body" muted>
-        Cada tienda cobra con su PROPIA cuenta de ePayco: la plata del cliente
-        entra directo a tu cuenta, nunca pasa por esta app.
+        Cada tienda cobra con su PROPIA cuenta de Mercado Pago: la plata del
+        cliente entra directo a tu cuenta, nunca pasa por esta app.
       </Text>
 
       <Card level={1} style={{ gap: spacing.md }}>
         <Toggle
           label="Aceptar pagos en línea"
-          value={form.acepta_pago_online}
-          onValueChange={(v) => editable && set({ acepta_pago_online: v })}
-          disabled={!editable}
-        />
-        <Toggle
-          label="Modo de pruebas (sandbox)"
-          value={form.epayco_test_mode}
-          onValueChange={(v) => editable && set({ epayco_test_mode: v })}
+          value={aceptaPagoOnline}
+          onValueChange={(v) => editable && setAceptaPagoOnline(v)}
           disabled={!editable}
         />
       </Card>
 
       <Card level={0} style={{ gap: spacing.md }}>
         <Text variant="small" weight="medium" muted>
-          Credenciales de ePayco
+          Credenciales de Mercado Pago
         </Text>
-        <TextField
-          label="Llave pública (Public key)"
-          value={form.epayco_public_key}
-          onChangeText={(v) => set({ epayco_public_key: v })}
-          editable={editable}
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholder="pub_..."
-        />
-        <TextField
-          label="ID de cliente (p_cust_id_cliente)"
-          value={form.epayco_p_cust_id_cliente}
-          onChangeText={(v) => set({ epayco_p_cust_id_cliente: v })}
-          editable={editable}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <TextField
-          label="Firma de integridad (P-Key)"
-          value={form.epayco_p_key}
-          onChangeText={(v) => set({ epayco_p_key: v })}
-          editable={editable}
-          autoCapitalize="none"
-          autoCorrect={false}
-          secureTextEntry
-        />
         <View style={{ gap: spacing.xs }}>
           <Text variant="small" weight="medium" muted>
-            Llave privada
+            Access Token
           </Text>
           <Text variant="caption" style={{ color: colors.textFaint }}>
-            {data?.epayco_private_key_estado}
+            {data?.mercadopago_access_token_estado}
           </Text>
           {editable ? (
             <TextField
-              value={privateKey}
-              onChangeText={setPrivateKey}
+              value={accessToken}
+              onChangeText={setAccessToken}
               editable={editable}
               autoCapitalize="none"
               autoCorrect={false}
               secureTextEntry
-              placeholder="Pegar una llave nueva para reemplazarla"
+              placeholder="Pegar un access token nuevo para reemplazarlo"
             />
           ) : null}
         </View>
@@ -183,8 +133,9 @@ export default function PagoOnline() {
                 variant="secondary"
                 onPress={() => {
                   setEditable(false);
-                  setPrivateKey("");
-                  if (data) setForm(seedFrom(data));
+                  setAccessToken("");
+                  if (data)
+                    setAceptaPagoOnline(data.acepta_pago_online ?? false);
                 }}
               />
             </>

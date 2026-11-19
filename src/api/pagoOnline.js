@@ -1,6 +1,6 @@
-// Pago en línea (ePayco) de la propia tienda: PATCH/GET store/pagoOnline/
-// (creator-only). La llave privada nunca vuelve en el GET, solo un estado
-// enmascarado (`epayco_private_key_estado`).
+// Pago en línea (Mercado Pago) de la propia tienda: PATCH/GET
+// store/pagoOnline/ (creator-only). El access token nunca vuelve en el GET,
+// solo un estado (`mercadopago_access_token_estado`).
 import { api } from "./http";
 
 export async function retrievePagoOnlineConfig() {

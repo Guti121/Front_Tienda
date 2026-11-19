@@ -33,7 +33,7 @@ const OPTIONS = [
   {
     icon: "credit-card-outline",
     title: "Pagos en línea",
-    subtitle: "Conecta tu cuenta de ePayco",
+    subtitle: "Conecta tu cuenta de Mercado Pago",
     route: "/myStoreSettings/pagoOnlineDrawer",
   },
 ];
