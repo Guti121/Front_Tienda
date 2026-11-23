@@ -86,6 +86,22 @@ export default function StocktakingPage() {
           )}
         </Card>
 
+        {!isLoading && !isError && data?.consignacion?.total_productos > 0 ? (
+          <Card level={0}>
+            <Text weight="bold" style={{ marginBottom: spacing.sm }}>
+              Consignación
+            </Text>
+            <Text variant="small" muted style={{ marginBottom: spacing.sm }}>
+              Mercancía de terceros: no cuenta en tu stock ni en el valor de
+              arriba.
+            </Text>
+            <Row
+              label="Productos en consignación"
+              value={String(data.consignacion.total_productos)}
+            />
+          </Card>
+        ) : null}
+
         <Button
           title="Ver inventario de facturación"
           left={

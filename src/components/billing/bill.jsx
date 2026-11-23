@@ -166,7 +166,7 @@ export default function Bill() {
 
   const renderItem = ({ item }) => {
     const uri = mediaUrl(item?.imagen_principal) || FALLBACK_IMG;
-    const sinStock = !item.unidades_disponibles;
+    const sinStock = !item.unidades_disponibles && !item.es_consignacion;
     const descuentoPct = Number(item.descuento_porcentaje || 0);
     return (
       <Pressable
@@ -211,10 +211,14 @@ export default function Bill() {
             <View
               style={{ flexDirection: "row", justifyContent: "space-between" }}
             >
-              <Badge
-                label={`${item.unidades_disponibles} u.`}
-                tone={item.unidades_disponibles > 3 ? "success" : "warning"}
-              />
+              {item.es_consignacion ? (
+                <Badge label="Consignación" tone="neutral" />
+              ) : (
+                <Badge
+                  label={`${item.unidades_disponibles} u.`}
+                  tone={item.unidades_disponibles > 3 ? "success" : "warning"}
+                />
+              )}
               <Text variant="caption" muted>
                 #{item.numero_producto}
               </Text>
@@ -450,7 +454,9 @@ export default function Bill() {
                 max={
                   tieneTallas
                     ? (tallaElegida?.unidades_disponibles ?? 0)
-                    : selected.unidades_disponibles
+                    : selected.es_consignacion
+                      ? undefined
+                      : selected.unidades_disponibles
                 }
               />
             </View>

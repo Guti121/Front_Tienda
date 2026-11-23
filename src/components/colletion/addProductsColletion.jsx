@@ -106,6 +106,10 @@ export function AddProductsColletion() {
   // tallas en vez del campo "Unidades" suelto.
   const [manejaTallas, setManejaTallas] = useState(false);
   const [tallas, setTallas] = useState([{ talla: "", stock: "" }]);
+  // Mercancía de un tercero que solo se exhibe/vende acá: no se controla su
+  // stock (se vende siempre), y no cuenta en "mi" inventario. No puede
+  // combinarse con tallas.
+  const [esConsignacion, setEsConsignacion] = useState(false);
   const [tipo, setTipo] = useState(null);
   const [publicar, setPublicar] = useState(false);
   const [percent, setPercent] = useState("");
@@ -191,6 +195,7 @@ export function AddProductsColletion() {
     setUnidadesTxt("");
     setManejaTallas(false);
     setTallas([{ talla: "", stock: "" }]);
+    setEsConsignacion(false);
     setTipo(null);
     setPublicar(false);
     setPercent("");
@@ -207,6 +212,9 @@ export function AddProductsColletion() {
     if (valor <= 0) return "El valor de venta debe ser mayor que 0.";
     if (valor < valorMayor)
       return "El valor de venta no puede ser menor al Valor Coste.";
+    if (manejaTallas && esConsignacion) {
+      return "Un producto de consignación no puede manejar tallas.";
+    }
     if (manejaTallas) {
       if (tallasValidas.length === 0) return "Agrega al menos una talla.";
       const nombres = new Set();
@@ -215,7 +223,7 @@ export function AddProductsColletion() {
         if (nombres.has(key)) return `La talla '${t.talla}' está repetida.`;
         nombres.add(key);
       }
-    } else if (unidades <= 0) {
+    } else if (!esConsignacion && unidades <= 0) {
       return "Las unidades deben ser mayores que 0.";
     }
     if (!tipo) return "Selecciona un tipo de producto.";
@@ -232,9 +240,10 @@ export function AddProductsColletion() {
     fd.append("valor_costos_fijos", String(valorCostosFijos));
     if (manejaTallas) {
       fd.append("tallas", JSON.stringify(tallasValidas));
-    } else {
+    } else if (!esConsignacion) {
       fd.append("unidades_disponibles", String(unidades));
     }
+    fd.append("es_consignacion", String(esConsignacion));
     fd.append("publicar", String(publicar));
     images.forEach((img, i) => {
       if (img?.file) {
@@ -371,15 +380,32 @@ export function AddProductsColletion() {
           keyboardType="numeric"
           placeholder="$"
         />
-        <Card level={0}>
+        <Card level={0} style={{ gap: spacing.sm }}>
           <Toggle
-            label="Este producto tiene tallas"
-            value={manejaTallas}
-            onValueChange={setManejaTallas}
+            label="Es mercancía de un tercero (consignación)"
+            value={esConsignacion}
+            onValueChange={(v) => {
+              setEsConsignacion(v);
+              if (v) setManejaTallas(false);
+            }}
           />
+          <Text variant="caption" muted>
+            No se controla su stock (se vende siempre) ni cuenta en tu
+            inventario.
+          </Text>
         </Card>
 
-        {manejaTallas ? (
+        {!esConsignacion ? (
+          <Card level={0}>
+            <Toggle
+              label="Este producto tiene tallas"
+              value={manejaTallas}
+              onValueChange={setManejaTallas}
+            />
+          </Card>
+        ) : null}
+
+        {esConsignacion ? null : manejaTallas ? (
           <View style={{ gap: spacing.sm }}>
             <Text variant="small" weight="medium" muted>
               Tallas y stock

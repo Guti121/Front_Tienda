@@ -13,7 +13,7 @@ const qs = (obj) => {
 // GET /inventario/productos/  → totales del stock activo (disponible=True).
 export async function getStockTotals() {
   const { data } = await api.get("inventario/productos/");
-  return data; // { total_unidades_disponibles, total_precio_mayor, total_precio_venta, total_costos_fijos }
+  return data; // { total_unidades_disponibles, total_precio_mayor, total_precio_venta, total_costos_fijos, consignacion: { total_productos } }
 }
 
 // GET /inventario/?month=&year=&page=  → paginado { results:[{fecha,...}], next }

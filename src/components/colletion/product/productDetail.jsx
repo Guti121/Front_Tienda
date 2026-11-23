@@ -226,10 +226,15 @@ export default function DetailProduct({ id }) {
           <Text variant="caption" muted>
             #{product.numero_producto}
           </Text>
-          <Badge
-            label={product.publicar ? "Público" : "Privado"}
-            tone={product.publicar ? "success" : "neutral"}
-          />
+          <View style={{ flexDirection: "row", gap: spacing.xs }}>
+            {product.es_consignacion ? (
+              <Badge label="Consignación" tone="neutral" />
+            ) : null}
+            <Badge
+              label={product.publicar ? "Público" : "Privado"}
+              tone={product.publicar ? "success" : "neutral"}
+            />
+          </View>
         </View>
 
         {imgs.length > 0 ? (
@@ -325,11 +330,15 @@ export default function DetailProduct({ id }) {
                 : "—"
             }
           />
-          <Row
-            label="Unidades disponibles"
-            value={String(product.unidades_disponibles)}
-            strong
-          />
+          {product.es_consignacion ? (
+            <Row label="Stock" value="Sin control (consignación)" strong />
+          ) : (
+            <Row
+              label="Unidades disponibles"
+              value={String(product.unidades_disponibles)}
+              strong
+            />
+          )}
           {product.tallas?.length > 0 ? (
             <>
               <Divider />
@@ -411,22 +420,24 @@ export default function DetailProduct({ id }) {
           </Card>
         ) : null}
 
-        <View style={{ flexDirection: "row", gap: spacing.md }}>
-          <Button
-            title="Ingresar"
-            variant="secondary"
-            style={{ flex: 1 }}
-            left={<Icon name="plus" size={18} color={colors.text} />}
-            onPress={() => goEditStock("agg")}
-          />
-          <Button
-            title="Retirar"
-            variant="secondary"
-            style={{ flex: 1 }}
-            left={<Icon name="minus" size={18} color={colors.text} />}
-            onPress={() => goEditStock("decreased")}
-          />
-        </View>
+        {product.es_consignacion ? null : (
+          <View style={{ flexDirection: "row", gap: spacing.md }}>
+            <Button
+              title="Ingresar"
+              variant="secondary"
+              style={{ flex: 1 }}
+              left={<Icon name="plus" size={18} color={colors.text} />}
+              onPress={() => goEditStock("agg")}
+            />
+            <Button
+              title="Retirar"
+              variant="secondary"
+              style={{ flex: 1 }}
+              left={<Icon name="minus" size={18} color={colors.text} />}
+              onPress={() => goEditStock("decreased")}
+            />
+          </View>
+        )}
 
         {product.detalles ? (
           <Card level={0}>
