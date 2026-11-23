@@ -22,7 +22,7 @@ export async function getDailyReport({ month, year, page = 1 } = {}) {
   return data;
 }
 
-// GET /inventario/resumen/?month=&year=  → { resumen: {...} }
+// GET /inventario/resumen/?month=&year=  → { resumen: {...}, ganancia_por_consignacion: { propio: {...}, consignacion: {...} } }
 export async function getMonthlySummary({ month, year } = {}) {
   const { data } = await api.get(`inventario/resumen/${qs({ month, year })}`);
   return data;

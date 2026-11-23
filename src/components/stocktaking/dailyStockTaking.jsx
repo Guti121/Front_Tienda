@@ -65,6 +65,10 @@ export default function DailyStockTaking() {
       Number(resumen.valor_al_por_mayor || 0) -
       Number(resumen.costos_fijos_cubiertos || 0);
 
+  const desglose = summaryQ.data?.ganancia_por_consignacion;
+  const hayConsignacion =
+    Number(desglose?.consignacion?.productos_vendidos || 0) > 0;
+
   const header = (
     <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
       <Card level={1}>
@@ -133,6 +137,31 @@ export default function DailyStockTaking() {
           </>
         )}
       </Card>
+
+      {hayConsignacion ? (
+        <Card level={0}>
+          <Text weight="bold" style={{ marginBottom: spacing.xs }}>
+            Ganancia por consignación
+          </Text>
+          <Text variant="small" muted style={{ marginBottom: spacing.sm }}>
+            Mercancía de terceros, aparte de lo tuyo. Aproximado: no reparte el
+            % de descuento general entre líneas.
+          </Text>
+          <SummaryRow
+            label="Ganancia de tus productos"
+            value={pesosFormat(desglose.propio.ganancia)}
+          />
+          <SummaryRow
+            label="Ganancia por consignación"
+            value={pesosFormat(desglose.consignacion.ganancia)}
+          />
+          <Divider />
+          <SummaryRow
+            label="Unidades vendidas en consignación"
+            value={String(desglose.consignacion.productos_vendidos)}
+          />
+        </Card>
+      ) : null}
     </View>
   );
 
