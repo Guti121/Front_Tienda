@@ -79,7 +79,8 @@ function ticketHtml58mm(f, id) {
     * { box-sizing: border-box; }
     body {
       font-family: 'Courier New', monospace;
-      font-size: 11px;
+      font-size: 12px;
+      font-weight: bold;
       width: 54mm;
       margin: 0 auto;
     }
