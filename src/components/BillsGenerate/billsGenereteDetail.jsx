@@ -38,6 +38,7 @@ function facturaHtml(f, id) {
   const descuentoGeneral = Number(f.descuento_porcentaje || 0);
   return `<html><body style="font-family:Arial,sans-serif">
     <h2 style="text-align:center;text-transform:uppercase">${f.tienda_nombre ?? ""}</h2>
+    ${f.tienda_nit ? `<p style="text-align:center">NIT: ${f.tienda_nit}</p>` : ""}
     <h3 style="text-align:center">Factura #${id}</h3>
     <p style="text-align:center">Vendedor: ${f.creado_por_full_name ?? ""}</p>
     <p style="text-align:center">Método de pago: ${paymentMethodLabel(f.metodo_pago)}</p>
@@ -48,6 +49,62 @@ function facturaHtml(f, id) {
     <p style="text-align:right">Subtotal: ${f.subtotal_cop ?? ""}</p>
     ${descuentoGeneral > 0 ? `<p style="text-align:right">Descuento general: -${descuentoGeneral}%</p>` : ""}
     <h3 style="text-align:right">Total: ${f.total_cop ?? ""}</h3>
+  </body></html>`;
+}
+
+// 58mm = ancho estándar de rollo térmico de tickets. `width`/`height` de
+// Print.printAsync son px a 72 PPI (nativo); en web el ancho lo pone
+// `@page { size: 58mm auto }`, que el diálogo de impresión del navegador
+// respeta directo — por eso el mismo HTML sirve para los dos casos.
+const TICKET_58MM_PX_WIDTH = 164; // 58mm * 72 / 25.4
+
+function ticketHtml58mm(f, id) {
+  const fecha = f.fecha ? new Date(f.fecha) : null;
+  const descuentoGeneral = Number(f.descuento_porcentaje || 0);
+  const items = (f.detalles ?? [])
+    .map((it) => {
+      const pct = Number(it.descuento_porcentaje || 0);
+      const talla = it.talla_nombre ? ` · Talla ${it.talla_nombre}` : "";
+      return `
+        <div class="item-nombre">${it.nombre_producto}${talla}</div>
+        <div class="row">
+          <span>${it.cantidad} x ${pesosFormat(it.valor_und)}${pct > 0 ? ` (-${pct}%)` : ""}</span>
+          <span>${it.subtotal_cop}</span>
+        </div>`;
+    })
+    .join("");
+
+  return `<html><head><meta charset="utf-8"><style>
+    @page { size: 58mm auto; margin: 2mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      width: 54mm;
+      margin: 0 auto;
+    }
+    p { margin: 2px 0; }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .linea { border-top: 1px dashed #000; margin: 6px 0; }
+    .row { display: flex; justify-content: space-between; gap: 4px; }
+    .item-nombre { font-weight: bold; margin-top: 4px; }
+    .total { font-size: 13px; }
+  </style></head>
+  <body>
+    <p class="center bold" style="text-transform:uppercase;font-size:13px">${f.tienda_nombre ?? ""}</p>
+    ${f.tienda_nit ? `<p class="center">NIT: ${f.tienda_nit}</p>` : ""}
+    <p class="center">Factura #${id}</p>
+    ${fecha ? `<p class="center">${toLocalDateStr(fecha)} ${fecha.toTimeString().split(" ")[0]}</p>` : ""}
+    <p class="center">${f.creado_por_full_name ?? ""}</p>
+    <p class="center">${paymentMethodLabel(f.metodo_pago)}</p>
+    <div class="linea"></div>
+    ${items}
+    <div class="linea"></div>
+    <div class="row"><span>Subtotal</span><span>${f.subtotal_cop ?? ""}</span></div>
+    ${descuentoGeneral > 0 ? `<div class="row"><span>Descuento</span><span>-${descuentoGeneral}%</span></div>` : ""}
+    <div class="row bold total"><span>TOTAL</span><span>${f.total_cop ?? ""}</span></div>
+    <p class="center" style="margin-top:10px">¡Gracias por su compra!</p>
   </body></html>`;
 }
 
@@ -96,6 +153,27 @@ export function BillGenerateDetail({ id }) {
     }
   };
 
+  const imprimirTicket58mm = async () => {
+    const html = ticketHtml58mm(data, id);
+    if (isWeb) {
+      const w = window.open("", "_blank");
+      if (!w) return toast.error("No se pudo abrir la ventana de impresión.");
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      w.print();
+    } else {
+      // Alto generoso (no hay "tamaño de hoja" real en un rollo continuo):
+      // el driver de la impresora corta al terminar el contenido real.
+      const lineas = 10 + (data.detalles?.length ?? 0) * 2;
+      await Print.printAsync({
+        html,
+        width: TICKET_58MM_PX_WIDTH,
+        height: Math.max(400, lineas * 20 + 100),
+      });
+    }
+  };
+
   if (isLoading) return <Loader label="Cargando factura…" />;
   if (isError || !data) {
     return (
@@ -119,6 +197,11 @@ export function BillGenerateDetail({ id }) {
           <Text muted style={{ textTransform: "uppercase" }}>
             {data.tienda_nombre}
           </Text>
+          {data.tienda_nit ? (
+            <Text variant="small" muted>
+              NIT: {data.tienda_nit}
+            </Text>
+          ) : null}
           <Text variant="small" muted>
             {data.creado_por_full_name}
           </Text>
@@ -237,6 +320,13 @@ export function BillGenerateDetail({ id }) {
             onPress={imprimir}
           />
         </View>
+
+        <Button
+          title="Imprimir ticket (58mm)"
+          variant="secondary"
+          left={<Icon name="receipt" size={18} color={colors.text} />}
+          onPress={imprimirTicket58mm}
+        />
       </View>
 
       <Sheet
