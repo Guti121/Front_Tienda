@@ -13,6 +13,7 @@ import { ean13Svg, isValidEan13, TOTAL_MODULES } from "./ean13";
 export const LABEL_SIZES = {
   "50x30": { w: 50, h: 30, name: 8, price: 9, bar: 12 },
   "40x25": { w: 40, h: 25, name: 7, price: 8, bar: 9.5 },
+  "58x30": { w: 58, h: 30, name: 8, price: 9, bar: 12 }, // impresora de stickers de 58mm
   "60x40": { w: 60, h: 40, name: 9, price: 10, bar: 18 },
   "100x50": { w: 100, h: 50, name: 12, price: 12, bar: 22 },
 };
