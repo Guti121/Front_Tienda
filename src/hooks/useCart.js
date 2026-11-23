@@ -1,16 +1,20 @@
 // Carrito de facturación. Estado en el storage local bajo la clave "arrayCar"
 // (misma clave y forma de item que antes, para no romper modalBarCode.jsx):
 //   { producto: <id>, nombrePro: <string>, cantidad: <n>, valorPro: <number>,
-//     descuentoPct?: <number> }
+//     descuentoPct?: <number>, talla?: <id>, tallaNombre?: <string> }
 // `descuentoPct` es el % de promo del producto al momento de agregarlo al
 // carrito: solo sirve de preview en ModalCar, el backend vuelve a resolver la
 // promo vigente real al facturar (nunca se manda en el POST).
+// `talla`/`tallaNombre`: si el producto maneja tallas, cuál se eligió. Dos
+// tallas del mismo producto son líneas de carrito DISTINTAS (ver lineKey).
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "expo-router";
 
 import Storage from "../components/token/localstorage";
 
 const KEY = "arrayCar";
+
+const lineKey = (item) => `${item.producto}:${item.talla ?? ""}`;
 
 export async function readCart() {
   try {
@@ -26,17 +30,33 @@ export async function writeCart(items) {
   await Storage.setItem(KEY, JSON.stringify(items));
 }
 
-// Agrega (o suma cantidad si el producto ya está en el carrito).
+// Agrega (o suma cantidad si el producto/talla ya está en el carrito).
 export async function addToCart(
-  { producto, nombrePro, valorPro, descuentoPct = 0 },
+  {
+    producto,
+    nombrePro,
+    valorPro,
+    descuentoPct = 0,
+    talla = null,
+    tallaNombre = null,
+  },
   cantidad = 1,
 ) {
   const items = await readCart();
-  const i = items.findIndex((it) => it.producto === producto);
+  const nuevo = {
+    producto,
+    nombrePro,
+    valorPro,
+    descuentoPct,
+    talla,
+    tallaNombre,
+    cantidad,
+  };
+  const i = items.findIndex((it) => lineKey(it) === lineKey(nuevo));
   if (i >= 0) {
     items[i] = { ...items[i], cantidad: items[i].cantidad + cantidad };
   } else {
-    items.push({ producto, nombrePro, valorPro, descuentoPct, cantidad });
+    items.push(nuevo);
   }
   await writeCart(items);
   return items;
@@ -83,17 +103,22 @@ export function useCart() {
   }, []);
 
   const setQty = useCallback(
-    (producto, qty) =>
+    (producto, talla, qty) =>
       persist(
         items.map((it) =>
-          it.producto === producto ? { ...it, cantidad: Math.max(1, qty) } : it,
+          lineKey(it) === lineKey({ producto, talla })
+            ? { ...it, cantidad: Math.max(1, qty) }
+            : it,
         ),
       ),
     [items, persist],
   );
 
   const remove = useCallback(
-    (producto) => persist(items.filter((it) => it.producto !== producto)),
+    (producto, talla) =>
+      persist(
+        items.filter((it) => lineKey(it) !== lineKey({ producto, talla })),
+      ),
     [items, persist],
   );
 

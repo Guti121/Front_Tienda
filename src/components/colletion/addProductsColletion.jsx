@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 import { Link, router } from "expo-router";
 import {
   useInfiniteQuery,
@@ -102,6 +102,10 @@ export function AddProductsColletion() {
   const [valorMayorTxt, setValorMayorTxt] = useState("");
   const [valorTxt, setValorTxt] = useState("");
   const [unidadesTxt, setUnidadesTxt] = useState("");
+  // Tallas: opcional. Si está activo, el stock sale de la suma de las
+  // tallas en vez del campo "Unidades" suelto.
+  const [manejaTallas, setManejaTallas] = useState(false);
+  const [tallas, setTallas] = useState([{ talla: "", stock: "" }]);
   const [tipo, setTipo] = useState(null);
   const [publicar, setPublicar] = useState(false);
   const [percent, setPercent] = useState("");
@@ -115,6 +119,26 @@ export function AddProductsColletion() {
   const valorMayor = cleanNumber(valorMayorTxt);
   const valor = cleanNumber(valorTxt);
   const unidades = parseInt(unidadesTxt, 10) || 0;
+
+  const tallasValidas = tallas
+    .map((t) => ({
+      talla: t.talla.trim(),
+      unidades_disponibles: parseInt(t.stock, 10) || 0,
+    }))
+    .filter((t) => t.talla);
+  const stockTotalTallas = tallasValidas.reduce(
+    (s, t) => s + t.unidades_disponibles,
+    0,
+  );
+
+  const addTallaRow = () =>
+    setTallas((prev) => [...prev, { talla: "", stock: "" }]);
+  const removeTallaRow = (i) =>
+    setTallas((prev) => prev.filter((_, idx) => idx !== i));
+  const updateTallaRow = (i, patch) =>
+    setTallas((prev) =>
+      prev.map((t, idx) => (idx === i ? { ...t, ...patch } : t)),
+    );
 
   const calc = useMutation({
     mutationFn: () => suggestRetailPrice({ valorMayor, margen: percent }),
@@ -165,6 +189,8 @@ export function AddProductsColletion() {
     setValorMayorTxt("");
     setValorTxt("");
     setUnidadesTxt("");
+    setManejaTallas(false);
+    setTallas([{ talla: "", stock: "" }]);
     setTipo(null);
     setPublicar(false);
     setPercent("");
@@ -181,7 +207,17 @@ export function AddProductsColletion() {
     if (valor <= 0) return "El valor de venta debe ser mayor que 0.";
     if (valor < valorMayor)
       return "El valor de venta no puede ser menor al Valor Coste.";
-    if (unidades <= 0) return "Las unidades deben ser mayores que 0.";
+    if (manejaTallas) {
+      if (tallasValidas.length === 0) return "Agrega al menos una talla.";
+      const nombres = new Set();
+      for (const t of tallasValidas) {
+        const key = t.talla.toLowerCase();
+        if (nombres.has(key)) return `La talla '${t.talla}' está repetida.`;
+        nombres.add(key);
+      }
+    } else if (unidades <= 0) {
+      return "Las unidades deben ser mayores que 0.";
+    }
     if (!tipo) return "Selecciona un tipo de producto.";
     return null;
   }
@@ -194,7 +230,11 @@ export function AddProductsColletion() {
     fd.append("valor", String(valor));
     fd.append("valor_mayor", String(valorMayor));
     fd.append("valor_costos_fijos", String(valorCostosFijos));
-    fd.append("unidades_disponibles", String(unidades));
+    if (manejaTallas) {
+      fd.append("tallas", JSON.stringify(tallasValidas));
+    } else {
+      fd.append("unidades_disponibles", String(unidades));
+    }
     fd.append("publicar", String(publicar));
     images.forEach((img, i) => {
       if (img?.file) {
@@ -331,12 +371,74 @@ export function AddProductsColletion() {
           keyboardType="numeric"
           placeholder="$"
         />
-        <TextField
-          label="Unidades"
-          value={unidadesTxt}
-          onChangeText={setUnidadesTxt}
-          keyboardType="numeric"
-        />
+        <Card level={0}>
+          <Toggle
+            label="Este producto tiene tallas"
+            value={manejaTallas}
+            onValueChange={setManejaTallas}
+          />
+        </Card>
+
+        {manejaTallas ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="small" weight="medium" muted>
+              Tallas y stock
+            </Text>
+            {tallas.map((t, i) => (
+              <View
+                key={i}
+                style={{
+                  flexDirection: "row",
+                  gap: spacing.sm,
+                  alignItems: "center",
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    value={t.talla}
+                    onChangeText={(v) => updateTallaRow(i, { talla: v })}
+                    placeholder="Talla (ej. M)"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    value={t.stock}
+                    onChangeText={(v) =>
+                      updateTallaRow(i, { stock: v.replace(/[^0-9]/g, "") })
+                    }
+                    keyboardType="numeric"
+                    placeholder="Stock"
+                  />
+                </View>
+                {tallas.length > 1 ? (
+                  <Pressable
+                    onPress={() => removeTallaRow(i)}
+                    style={{ padding: spacing.xs }}
+                  >
+                    <Icon name="close" size={20} color={colors.danger} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+            <Button
+              title="Agregar talla"
+              variant="secondary"
+              fullWidth={false}
+              left={<Icon name="plus" size={18} color={colors.text} />}
+              onPress={addTallaRow}
+            />
+            <Text variant="caption" muted>
+              Stock total: {stockTotalTallas} u.
+            </Text>
+          </View>
+        ) : (
+          <TextField
+            label="Unidades"
+            value={unidadesTxt}
+            onChangeText={setUnidadesTxt}
+            keyboardType="numeric"
+          />
+        )}
 
         {/* Tipo de producto */}
         <View style={{ gap: spacing.xs }}>
@@ -398,7 +500,10 @@ export function AddProductsColletion() {
       >
         <Text muted>{nombre}</Text>
         <Text variant="small" muted>
-          {tipo?.tipo_producto} · {unidades} u.
+          {tipo?.tipo_producto} ·{" "}
+          {manejaTallas
+            ? `${stockTotalTallas} u. (${tallasValidas.length} tallas)`
+            : `${unidades} u.`}
         </Text>
 
         {/* Costos fijos */}

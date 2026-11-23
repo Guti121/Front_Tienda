@@ -107,6 +107,7 @@ export default function Bill() {
   const [debounced, setDebounced] = useState("");
   const [selected, setSelected] = useState(null); // producto para el Sheet
   const [qty, setQty] = useState(1);
+  const [tallaId, setTallaId] = useState(null);
   const [categoriaFiltro, setCategoriaFiltro] = useState(null); // id o null
   const [categoriaSheet, setCategoriaSheet] = useState(false);
 
@@ -137,15 +138,25 @@ export default function Bill() {
   const openProduct = (item) => {
     setSelected(item);
     setQty(1);
+    setTallaId(null);
   };
 
+  const tieneTallas = (selected?.tallas?.length ?? 0) > 0;
+  const tallaElegida = selected?.tallas?.find((t) => t.id === tallaId) ?? null;
+
   const confirmAdd = async () => {
+    if (tieneTallas && !tallaElegida) {
+      toast.error("Elegí una talla.");
+      return;
+    }
     await add(
       {
         producto: selected.id,
         nombrePro: selected.nombre,
         valorPro: selected.valor,
         descuentoPct: Number(selected.descuento_porcentaje || 0),
+        talla: tallaElegida?.id ?? null,
+        tallaNombre: tallaElegida?.talla ?? null,
       },
       qty,
     );
@@ -393,6 +404,38 @@ export default function Bill() {
                 <Text weight="bold">{pesosFormat(selected.valor)}</Text>
               )}
             </View>
+
+            {tieneTallas ? (
+              <View style={{ gap: spacing.xs }}>
+                <Text muted>Talla</Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    gap: spacing.sm,
+                  }}
+                >
+                  {selected.tallas.map((t) => {
+                    const agotada = t.unidades_disponibles === 0;
+                    const activa = tallaId === t.id;
+                    return (
+                      <Button
+                        key={t.id}
+                        title={t.talla}
+                        variant={activa ? "primary" : "secondary"}
+                        fullWidth={false}
+                        disabled={agotada}
+                        onPress={() => {
+                          setTallaId(t.id);
+                          setQty(1);
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+
             <View
               style={{
                 flexDirection: "row",
@@ -404,7 +447,11 @@ export default function Bill() {
               <Stepper
                 value={qty}
                 onChange={setQty}
-                max={selected.unidades_disponibles}
+                max={
+                  tieneTallas
+                    ? (tallaElegida?.unidades_disponibles ?? 0)
+                    : selected.unidades_disponibles
+                }
               />
             </View>
             <View

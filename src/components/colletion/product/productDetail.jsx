@@ -330,6 +330,21 @@ export default function DetailProduct({ id }) {
             value={String(product.unidades_disponibles)}
             strong
           />
+          {product.tallas?.length > 0 ? (
+            <>
+              <Divider />
+              <Text variant="small" weight="medium" muted>
+                Por talla
+              </Text>
+              {product.tallas.map((t) => (
+                <Row
+                  key={t.id}
+                  label={t.talla}
+                  value={`${t.unidades_disponibles} u.`}
+                />
+              ))}
+            </>
+          ) : null}
         </Card>
 
         {canManageDiscount ? (

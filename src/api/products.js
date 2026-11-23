@@ -43,12 +43,36 @@ export async function patchProductForm(id, formData) {
   return data;
 }
 
-// PATCH solo del stock. `unidades` es el nuevo total absoluto.
+// PATCH solo del stock. `unidades` es el nuevo total absoluto. Si el producto
+// maneja tallas, este campo se ignora del lado del backend (usar
+// updateTallaStock en su lugar).
 export async function updateStock(id, unidades) {
   const { data } = await api.patch(`updateProduct/${id}/`, {
     unidades_disponibles: unidades,
   });
   return data;
+}
+
+// Tallas: variantes de un producto con stock propio.
+export async function addTalla(productoId, { talla, unidades_disponibles }) {
+  const { data } = await api.post(`producto/${productoId}/talla/`, {
+    talla,
+    unidades_disponibles,
+  });
+  return data;
+}
+
+// `unidades` es el nuevo total absoluto de ESA talla (mismo contrato que
+// updateStock).
+export async function updateTallaStock(tallaId, unidades) {
+  const { data } = await api.patch(`talla/${tallaId}/`, {
+    unidades_disponibles: unidades,
+  });
+  return data;
+}
+
+export async function deleteTalla(tallaId) {
+  await api.delete(`talla/${tallaId}/destroy/`);
 }
 
 export async function getBarcode(productId) {

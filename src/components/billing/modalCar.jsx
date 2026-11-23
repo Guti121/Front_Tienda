@@ -29,6 +29,10 @@ import { pesosFormat } from "../icons/functionFormat";
 
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 const clampPct = (n) => Math.min(100, Math.max(0, n));
+// Dos tallas del mismo producto son líneas de carrito DISTINTAS — la clave
+// de "esta línea" es producto + talla, no solo el producto (mismo criterio
+// que src/hooks/useCart.js).
+const lineKey = (item) => `${item.producto}:${item.talla ?? ""}`;
 
 export default function ModalCar() {
   const toast = useToast();
@@ -39,7 +43,7 @@ export default function ModalCar() {
   const [sending, setSending] = useState(false);
   const [stockError, setStockError] = useState(null);
 
-  // { [producto]: pct } — override manual de esa línea SOLO para esta venta.
+  // { [lineKey]: pct } — override manual de esa línea SOLO para esta venta.
   // Ausente = usa la promo del producto (item.descuentoPct); 0 explícito = la anula.
   const [overrides, setOverrides] = useState({});
   const [overrideFor, setOverrideFor] = useState(null); // item del carrito o null
@@ -49,8 +53,8 @@ export default function ModalCar() {
   const [metodoPagoSheet, setMetodoPagoSheet] = useState(false);
 
   const pctDeLinea = (item) =>
-    overrides[item.producto] !== undefined
-      ? overrides[item.producto]
+    overrides[lineKey(item)] !== undefined
+      ? overrides[lineKey(item)]
       : Number(item.descuentoPct || 0);
 
   const subtotalConDescuentosDeLinea = items.reduce((acc, it) => {
@@ -65,7 +69,7 @@ export default function ModalCar() {
 
   const openOverrideSheet = (item) => {
     setOverrideFor(item);
-    const current = overrides[item.producto];
+    const current = overrides[lineKey(item)];
     setOverrideTxt(current !== undefined ? String(current) : "");
   };
 
@@ -74,9 +78,9 @@ export default function ModalCar() {
     setOverrides((prev) => {
       const next = { ...prev };
       if (Number.isNaN(pct)) {
-        delete next[overrideFor.producto];
+        delete next[lineKey(overrideFor)];
       } else {
-        next[overrideFor.producto] = clampPct(pct);
+        next[lineKey(overrideFor)] = clampPct(pct);
       }
       return next;
     });
@@ -84,14 +88,14 @@ export default function ModalCar() {
   };
 
   const quitarDescuentoDeLinea = () => {
-    setOverrides((prev) => ({ ...prev, [overrideFor.producto]: 0 }));
+    setOverrides((prev) => ({ ...prev, [lineKey(overrideFor)]: 0 }));
     setOverrideFor(null);
   };
 
   const usarPromoDelProducto = () => {
     setOverrides((prev) => {
       const next = { ...prev };
-      delete next[overrideFor.producto];
+      delete next[lineKey(overrideFor)];
       return next;
     });
     setOverrideFor(null);
@@ -102,9 +106,13 @@ export default function ModalCar() {
     setStockError(null);
     try {
       const detalles = items.map((it) => {
-        const d = { producto: it.producto, cantidad: it.cantidad };
-        if (overrides[it.producto] !== undefined) {
-          d.descuento_porcentaje = overrides[it.producto];
+        const d = {
+          producto: it.producto,
+          talla: it.talla,
+          cantidad: it.cantidad,
+        };
+        if (overrides[lineKey(it)] !== undefined) {
+          d.descuento_porcentaje = overrides[lineKey(it)];
         }
         return d;
       });
@@ -142,7 +150,7 @@ export default function ModalCar() {
 
   const renderItem = ({ item }) => {
     const promoPct = Number(item.descuentoPct || 0);
-    const overridePct = overrides[item.producto];
+    const overridePct = overrides[lineKey(item)];
     const pctEfectivo = pctDeLinea(item);
     const precioEfectivo = Number(item.valorPro || 0) * (1 - pctEfectivo / 100);
 
@@ -163,6 +171,7 @@ export default function ModalCar() {
           <View style={{ flex: 1, gap: spacing.xs }}>
             <Text weight="medium" numberOfLines={2}>
               {item.nombrePro}
+              {item.tallaNombre ? ` · Talla ${item.tallaNombre}` : ""}
             </Text>
             <View
               style={{
@@ -203,11 +212,11 @@ export default function ModalCar() {
               name="trash-can-outline"
               size={20}
               color={colors.danger}
-              onPress={() => remove(item.producto)}
+              onPress={() => remove(item.producto, item.talla)}
             />
             <Stepper
               value={item.cantidad}
-              onChange={(q) => setQty(item.producto, q)}
+              onChange={(q) => setQty(item.producto, item.talla, q)}
               size="sm"
             />
           </View>
@@ -220,7 +229,7 @@ export default function ModalCar() {
     <Screen padded={false}>
       <FlatList
         data={items}
-        keyExtractor={(item) => String(item.producto)}
+        keyExtractor={(item) => lineKey(item)}
         contentContainerStyle={{
           padding: spacing.lg,
           paddingBottom: spacing.sm,
@@ -359,7 +368,7 @@ export default function ModalCar() {
               variant="secondary"
               onPress={quitarDescuentoDeLinea}
             />
-            {overrides[overrideFor.producto] !== undefined ? (
+            {overrides[lineKey(overrideFor)] !== undefined ? (
               <Button
                 title="Usar la promo del producto"
                 variant="ghost"
