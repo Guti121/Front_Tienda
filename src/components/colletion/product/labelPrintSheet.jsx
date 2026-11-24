@@ -65,6 +65,7 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
           nombre: i.nombre,
           valor: i.valor,
           code: i.code,
+          barcodeImageUrl: i.barcodeImageUrl,
           copies: copiesFor(i),
         })),
         { heightMm, showPrice },

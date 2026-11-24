@@ -60,11 +60,22 @@ const clampCopies = (n) =>
   Math.min(MAX_COPIES, Math.max(1, Math.floor(Number(n)) || 1));
 
 function labelHtml(item, c, showPrice) {
-  const moduleMm = Math.min(
-    MAX_MODULE_MM,
-    (c.w - 2 * SIDE_PADDING_MM) / TOTAL_MODULES,
-  );
-  const img = ean13ImgTag(item.code, { moduleMm, barHeightMm: c.bar });
+  const anchoDisponibleMm = c.w - 2 * SIDE_PADDING_MM;
+  let img;
+  if (item.barcodeImageUrl) {
+    // Mismo PNG que se ve en el detalle del producto (lo genera el backend
+    // con python-barcode): se reusa tal cual, solo escalando el ANCHO y
+    // dejando el alto en "auto" para no distorsionar las proporciones —
+    // redibujar las barras localmente es lo que podía desalinearlas.
+    img =
+      `<img src="${escapeHtml(item.barcodeImageUrl)}" alt="" ` +
+      `style="display:block;width:${anchoDisponibleMm}mm;height:auto" />`;
+  } else {
+    // Sin el PNG del backend todavía disponible (producto recién creado,
+    // la tarea de Celery aún no corrió): se genera localmente como respaldo.
+    const moduleMm = Math.min(MAX_MODULE_MM, anchoDisponibleMm / TOTAL_MODULES);
+    img = ean13ImgTag(item.code, { moduleMm, barHeightMm: c.bar });
+  }
   const price =
     showPrice && item.valor != null
       ? `<div class="price">${escapeHtml(pesosFormat(item.valor))}</div>`

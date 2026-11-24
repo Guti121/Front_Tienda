@@ -621,6 +621,7 @@ export default function DetailProduct({ id }) {
             nombre: product.nombre,
             valor: product.valor,
             code: barcode?.code,
+            barcodeImageUrl: barcode?.barcode ? barcodeUrl : null,
             stock: product.unidades_disponibles,
           },
         ]}

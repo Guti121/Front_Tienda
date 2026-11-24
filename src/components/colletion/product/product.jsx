@@ -172,6 +172,7 @@ export default function ProductView() {
     nombre: i.nombre,
     valor: i.valor,
     code: i.codigo_barras,
+    barcodeImageUrl: mediaUrl(i.codigo_barras_imagen),
     stock: i.unidades_disponibles,
   }));
 
