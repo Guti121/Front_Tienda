@@ -7,26 +7,45 @@ import { pesosFormat } from "../../components/icons/functionFormat";
 import { isWeb } from "../../components/token/localstorage";
 import { ean13Svg, isValidEan13, TOTAL_MODULES } from "./ean13";
 
-// Tamaños de sticker más comunes en tienda (térmica de etiquetas / rollo).
-// `bar` = alto de las barras en mm; el resto del alto lo ocupan nombre, precio
-// y dígitos. `name`/`price` en pt.
-export const LABEL_SIZES = {
-  "50x30": { w: 50, h: 30, name: 8, price: 9, bar: 12 },
-  "40x25": { w: 40, h: 25, name: 7, price: 8, bar: 9.5 },
-  "58x30": { w: 58, h: 30, name: 8, price: 9, bar: 12 }, // impresora de stickers de 58mm
-  "60x40": { w: 60, h: 40, name: 9, price: 10, bar: 18 },
-  "100x50": { w: 100, h: 50, name: 12, price: 12, bar: 22 },
-};
-export const SIZE_OPTIONS = Object.keys(LABEL_SIZES);
-export const DEFAULT_SIZE = "50x30";
+// Ancho fijo: la única impresora de stickers que se usa es de 58mm. El alto
+// lo elige el usuario (hay rollos de distintos altos precortados) — el resto
+// de las proporciones (letra, alto de barras) escala junto con el alto.
+export const LABEL_WIDTH_MM = 58;
+export const DEFAULT_LABEL_HEIGHT_MM = 30;
+export const MIN_LABEL_HEIGHT_MM = 15;
+export const MAX_LABEL_HEIGHT_MM = 100;
 export const MAX_COPIES = 200;
 // Tope de etiquetas por impresión (el HTML crece ~3 KB por etiqueta).
 export const MAX_TOTAL = 1000;
 
-// Barra más angosta: hasta 0,4 mm; en etiquetas angostas se reduce para que
-// quepan los 113 módulos (incluye zonas de silencio). Recomendado >= 0,33 mm.
+// Barra más angosta: hasta 0,4 mm. Recomendado >= 0,33 mm.
 const MAX_MODULE_MM = 0.4;
 const SIDE_PADDING_MM = 1;
+
+// Proporciones de referencia (alto 30mm, ya probadas) — nombre/precio/alto de
+// barras escalan junto con el alto que elija el usuario.
+const REF_HEIGHT_MM = 30;
+const REF = { name: 8, price: 9, bar: 12 };
+
+const round1 = (n) => Math.round(n * 10) / 10;
+
+export function clampLabelHeight(mm) {
+  const n = Number(mm);
+  if (!Number.isFinite(n)) return DEFAULT_LABEL_HEIGHT_MM;
+  return Math.min(MAX_LABEL_HEIGHT_MM, Math.max(MIN_LABEL_HEIGHT_MM, n));
+}
+
+function sizeFor(heightMm) {
+  const h = clampLabelHeight(heightMm);
+  const scale = h / REF_HEIGHT_MM;
+  return {
+    w: LABEL_WIDTH_MM,
+    h,
+    name: round1(REF.name * scale),
+    price: round1(REF.price * scale),
+    bar: round1(REF.bar * scale),
+  };
+}
 
 const escapeHtml = (v) =>
   String(v ?? "").replace(
@@ -59,9 +78,9 @@ function labelHtml(item, c, showPrice) {
  */
 export function buildLabelsHtml(
   items,
-  { size = DEFAULT_SIZE, showPrice = true } = {},
+  { heightMm = DEFAULT_LABEL_HEIGHT_MM, showPrice = true } = {},
 ) {
-  const c = LABEL_SIZES[size] || LABEL_SIZES[DEFAULT_SIZE];
+  const c = sizeFor(heightMm);
   let body = "";
   let count = 0;
   for (const item of items) {
@@ -100,8 +119,8 @@ svg { display: block; flex: none; }
 }
 
 export async function printLabels(items, opts = {}) {
-  const { size = DEFAULT_SIZE } = opts;
-  const c = LABEL_SIZES[size] || LABEL_SIZES[DEFAULT_SIZE];
+  const { heightMm = DEFAULT_LABEL_HEIGHT_MM } = opts;
+  const c = sizeFor(heightMm);
   const { html, count } = buildLabelsHtml(items, opts);
 
   if (isWeb) {
@@ -114,9 +133,9 @@ export async function printLabels(items, opts = {}) {
     setTimeout(() => w.print(), 250);
   } else {
     const pt = 72 / 25.4; // mm -> puntos (iOS usa width/height en pt)
-    // Todos los tamaños de sticker son más anchos que altos — sin esto,
-    // expo-print asume portrait por defecto y el sistema rota la
-    // etiqueta (el código de barras sale vertical en vez de horizontal).
+    // Sin esto expo-print asume portrait por defecto; si el alto elegido es
+    // menor al ancho (58mm) la etiqueta es landscape y el sistema la rota
+    // (el código de barras sale vertical en vez de horizontal) si no se avisa.
     const orientation =
       c.w >= c.h ? Print.Orientation.landscape : Print.Orientation.portrait;
     await Print.printAsync({

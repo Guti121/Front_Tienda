@@ -3,13 +3,23 @@ import { View } from "react-native";
 
 import {
   printLabels,
-  DEFAULT_SIZE,
+  clampLabelHeight,
+  DEFAULT_LABEL_HEIGHT_MM,
+  LABEL_WIDTH_MM,
   MAX_COPIES,
+  MAX_LABEL_HEIGHT_MM,
   MAX_TOTAL,
-  SIZE_OPTIONS,
+  MIN_LABEL_HEIGHT_MM,
 } from "../../../features/products/barcodeLabels";
-import { useTheme } from "../../../theme/ThemeProvider";
-import { Button, Sheet, Stepper, Text, Toggle, useToast } from "../../../ui";
+import {
+  Button,
+  Sheet,
+  Stepper,
+  Text,
+  TextField,
+  Toggle,
+  useToast,
+} from "../../../ui";
 
 const clamp = (n) => Math.min(MAX_COPIES, Math.max(1, Math.floor(n) || 1));
 
@@ -19,10 +29,10 @@ const clamp = (n) => Math.min(MAX_COPIES, Math.max(1, Math.floor(n) || 1));
  * omiten (avisando cuántos).
  */
 export default function LabelPrintSheet({ visible, onClose, items = [] }) {
-  const { spacing } = useTheme();
   const toast = useToast();
 
-  const [size, setSize] = useState(DEFAULT_SIZE);
+  const [heightTxt, setHeightTxt] = useState(String(DEFAULT_LABEL_HEIGHT_MM));
+  const heightMm = clampLabelHeight(heightTxt);
   const [showPrice, setShowPrice] = useState(true);
   const [perStock, setPerStock] = useState(true); // una etiqueta por unidad
   const [fixedCopies, setFixedCopies] = useState(1);
@@ -57,7 +67,7 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
           code: i.code,
           copies: copiesFor(i),
         })),
-        { size, showPrice },
+        { heightMm, showPrice },
       );
       onClose();
     } catch (err) {
@@ -70,19 +80,18 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
   return (
     <Sheet visible={visible} onClose={onClose} title="Imprimir etiquetas">
       <Text muted variant="small">
-        Tamaño del sticker (ancho x alto en mm)
+        Sticker de {LABEL_WIDTH_MM}mm de ancho (fijo) — elegí el alto
       </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        {SIZE_OPTIONS.map((s) => (
-          <Button
-            key={s}
-            title={s}
-            fullWidth={false}
-            variant={size === s ? "primary" : "secondary"}
-            onPress={() => setSize(s)}
-          />
-        ))}
-      </View>
+      <TextField
+        label={`Alto (mm, ${MIN_LABEL_HEIGHT_MM}-${MAX_LABEL_HEIGHT_MM})`}
+        value={heightTxt}
+        onChangeText={(t) => setHeightTxt(t.replace(/[^0-9]/g, ""))}
+        keyboardType="numeric"
+        placeholder={String(DEFAULT_LABEL_HEIGHT_MM)}
+      />
+      <Text variant="caption" muted>
+        Imprime a {LABEL_WIDTH_MM} x {heightMm}mm.
+      </Text>
 
       {multiple ? (
         <Toggle
