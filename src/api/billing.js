@@ -61,3 +61,18 @@ export async function retrieveInvoice(id) {
 export async function deleteInvoice(id) {
   await api.delete(`facturas/destroy/${id}/`);
 }
+
+// POST /facturas/devolucion/create/  → devuelve una o más líneas de una
+// factura (sin borrarla) y repone el stock de esa línea puntual.
+// `detalles`: [{ factura_detalle: <id>, cantidad: <n> }]
+export async function crearDevolucion(
+  facturaId,
+  detalles,
+  { motivo, reembolsarEfectivo } = {},
+) {
+  const body = { factura: facturaId, detalles };
+  if (motivo) body.motivo = motivo;
+  if (reembolsarEfectivo) body.reembolsar_efectivo = true;
+  const { data } = await api.post("facturas/devolucion/create/", body);
+  return data;
+}

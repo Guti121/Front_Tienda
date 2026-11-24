@@ -68,6 +68,7 @@ export default function DailyStockTaking() {
   const desglose = summaryQ.data?.ganancia_por_consignacion;
   const hayConsignacion =
     Number(desglose?.consignacion?.productos_vendidos || 0) > 0;
+  const hayDevoluciones = Number(resumen?.total_devoluciones || 0) > 0;
 
   const header = (
     <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
@@ -129,6 +130,18 @@ export default function DailyStockTaking() {
               label="Costos fijos cubiertos"
               value={pesosFormat(resumen?.costos_fijos_cubiertos)}
             />
+            {hayDevoluciones ? (
+              <>
+                <SummaryRow
+                  label="Devoluciones"
+                  value={`- ${pesosFormat(resumen?.total_devoluciones)}`}
+                />
+                <SummaryRow
+                  label="Total ventas netas"
+                  value={pesosFormat(resumen?.total_ventas_netas)}
+                />
+              </>
+            ) : null}
             <Divider />
             <SummaryRow
               label="Ganancias netas"
@@ -206,6 +219,12 @@ export default function DailyStockTaking() {
                 label="Subtotal del día"
                 value={pesosFormat(item.total_subtotal)}
               />
+              {Number(item.total_devoluciones || 0) > 0 ? (
+                <SummaryRow
+                  label="Devoluciones"
+                  value={`- ${pesosFormat(item.total_devoluciones)}`}
+                />
+              ) : null}
             </Card>
           )}
         />

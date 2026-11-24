@@ -5,7 +5,11 @@ import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Print from "expo-print";
 
-import { retrieveInvoice, deleteInvoice } from "../../api/billing";
+import {
+  retrieveInvoice,
+  deleteInvoice,
+  crearDevolucion,
+} from "../../api/billing";
 import { paymentMethodLabel } from "../../constants/payments";
 import { ApiError } from "../../api/http";
 import { isWeb } from "../token/localstorage";
@@ -18,7 +22,10 @@ import {
   Loader,
   Screen,
   Sheet,
+  Stepper,
   Text,
+  TextField,
+  Toggle,
   useToast,
 } from "../../ui";
 import { pesosFormat } from "../icons/functionFormat";
@@ -114,6 +121,10 @@ export function BillGenerateDetail({ id }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [devolverSheet, setDevolverSheet] = useState(false);
+  const [cantidadesDevolver, setCantidadesDevolver] = useState({}); // { [detalleId]: cantidad }
+  const [motivoDevolucion, setMotivoDevolucion] = useState("");
+  const [reembolsarEfectivo, setReembolsarEfectivo] = useState(false);
   // El backend solo deja eliminar facturas al propietario y al administrador.
   const tipo = useSelector((state) => state.user.user?.typeUser);
   const puedeEliminar = tipo === "creator" || tipo === "admin";
@@ -122,6 +133,42 @@ export function BillGenerateDetail({ id }) {
     queryKey: ["invoice", id],
     queryFn: () => retrieveInvoice(id),
     enabled: !!id,
+  });
+
+  const tieneDevoluciones = (data?.devoluciones?.length ?? 0) > 0;
+
+  const abrirDevolverSheet = () => {
+    setCantidadesDevolver({});
+    setMotivoDevolucion("");
+    setReembolsarEfectivo(data?.metodo_pago === "efectivo");
+    setDevolverSheet(true);
+  };
+
+  const devolver = useMutation({
+    mutationFn: () => {
+      const detalles = Object.entries(cantidadesDevolver)
+        .filter(([, cantidad]) => cantidad > 0)
+        .map(([factura_detalle, cantidad]) => ({
+          factura_detalle: Number(factura_detalle),
+          cantidad,
+        }));
+      return crearDevolucion(id, detalles, {
+        motivo: motivoDevolucion,
+        reembolsarEfectivo,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invoice", id] });
+      setDevolverSheet(false);
+      toast.success("Devolución registrada y stock repuesto");
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof ApiError
+          ? err.message
+          : "No se pudo registrar la devolución.",
+      );
+    },
   });
 
   const del = useMutation({
@@ -250,6 +297,11 @@ export function BillGenerateDetail({ id }) {
                       {it.subtotal_cop}
                     </Text>
                   </View>
+                  {Number(it.devuelta_cantidad || 0) > 0 ? (
+                    <Text variant="caption" color="danger">
+                      Devuelto: {it.devuelta_cantidad} u.
+                    </Text>
+                  ) : null}
                 </View>
               </View>
             );
@@ -293,7 +345,7 @@ export function BillGenerateDetail({ id }) {
         </Card>
 
         <View style={{ flexDirection: "row", gap: spacing.md }}>
-          {puedeEliminar ? (
+          {puedeEliminar && !tieneDevoluciones ? (
             <Button
               title="Eliminar"
               variant="danger"
@@ -310,7 +362,7 @@ export function BillGenerateDetail({ id }) {
           ) : null}
           <Button
             title="Imprimir / compartir"
-            style={{ flex: puedeEliminar ? 2 : 1 }}
+            style={{ flex: puedeEliminar && !tieneDevoluciones ? 2 : 1 }}
             left={
               <Icon
                 name="printer-outline"
@@ -321,6 +373,19 @@ export function BillGenerateDetail({ id }) {
             onPress={imprimir}
           />
         </View>
+        {puedeEliminar && tieneDevoluciones ? (
+          <Text variant="caption" muted>
+            Esta factura tiene devoluciones registradas; no se puede eliminar
+            completa.
+          </Text>
+        ) : null}
+
+        <Button
+          title="Devolver"
+          variant="secondary"
+          left={<Icon name="undo" size={18} color={colors.text} />}
+          onPress={abrirDevolverSheet}
+        />
 
         <Button
           title="Imprimir ticket (58mm)"
@@ -336,8 +401,9 @@ export function BillGenerateDetail({ id }) {
         title="Eliminar factura"
       >
         <Text muted>
-          Se eliminará la factura #{id} y el stock de sus productos se repondrá
-          automáticamente. Úsalo para devoluciones.
+          Se eliminará la factura #{id} completa y se repondrá el stock de sus
+          productos. Para devolver solo algunos productos, usá "Devolver" en vez
+          de esto.
         </Text>
         <Button
           title="Sí, eliminar"
@@ -349,6 +415,71 @@ export function BillGenerateDetail({ id }) {
           title="Cancelar"
           variant="secondary"
           onPress={() => setConfirmDelete(false)}
+        />
+      </Sheet>
+
+      <Sheet
+        visible={devolverSheet}
+        onClose={() => setDevolverSheet(false)}
+        title="Devolver productos"
+      >
+        {(data.detalles ?? []).map((it) => {
+          const disponible = it.cantidad - Number(it.devuelta_cantidad || 0);
+          if (disponible <= 0) return null;
+          const cantidad = cantidadesDevolver[it.id] || 0;
+          return (
+            <View
+              key={it.id}
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+                paddingVertical: spacing.xs,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text>{it.nombre_producto}</Text>
+                <Text variant="caption" muted>
+                  Disponible para devolver: {disponible} u.
+                </Text>
+              </View>
+              <Stepper
+                value={cantidad}
+                min={0}
+                max={disponible}
+                onChange={(v) =>
+                  setCantidadesDevolver((prev) => ({ ...prev, [it.id]: v }))
+                }
+              />
+            </View>
+          );
+        })}
+
+        <TextField
+          label="Motivo (opcional)"
+          value={motivoDevolucion}
+          onChangeText={setMotivoDevolucion}
+          placeholder="Ej. talla equivocada"
+        />
+
+        {data.metodo_pago === "efectivo" ? (
+          <Toggle
+            label="Reembolsar en efectivo"
+            value={reembolsarEfectivo}
+            onValueChange={setReembolsarEfectivo}
+          />
+        ) : null}
+
+        <Button
+          title="Confirmar devolución"
+          loading={devolver.isPending}
+          disabled={!Object.values(cantidadesDevolver).some((c) => c > 0)}
+          onPress={() => devolver.mutate()}
+        />
+        <Button
+          title="Cancelar"
+          variant="secondary"
+          onPress={() => setDevolverSheet(false)}
         />
       </Sheet>
     </Screen>
