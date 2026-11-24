@@ -7,13 +7,13 @@ import { pesosFormat } from "../../components/icons/functionFormat";
 import { isWeb } from "../../components/token/localstorage";
 import { ean13ImgTag, isValidEan13, TOTAL_MODULES } from "./ean13";
 
-// Ancho fijo: la única impresora de stickers que se usa es de 58mm. El alto
-// lo elige el usuario (hay rollos de distintos altos precortados) — el resto
-// de las proporciones (letra, alto de barras) escala junto con el alto.
+// Tamaño fijo: así viene el rollo de la única impresora de stickers que se
+// usa. Nombre/precio/alto de barras se calculan para este tamaño exacto — el
+// código de barras ocupa SIEMPRE todo el espacio vertical que sobra después
+// del nombre/precio, porque el ancho con el que termina imprimiéndose (y por
+// lo tanto el grosor real de cada barra) depende directo de esa altura.
 export const LABEL_WIDTH_MM = 58;
-export const DEFAULT_LABEL_HEIGHT_MM = 30;
-export const MIN_LABEL_HEIGHT_MM = 15;
-export const MAX_LABEL_HEIGHT_MM = 100;
+export const LABEL_HEIGHT_MM = 30;
 export const MAX_COPIES = 200;
 // Tope de etiquetas por impresión (el HTML crece ~3 KB por etiqueta).
 export const MAX_TOTAL = 1000;
@@ -22,15 +22,7 @@ export const MAX_TOTAL = 1000;
 const MAX_MODULE_MM = 0.4;
 const SIDE_PADDING_MM = 1;
 
-// Tamaño de letra de referencia (alto 30mm) — escala junto con el alto que
-// elija el usuario. El código de barras NO tiene un alto de referencia fijo:
-// ocupa SIEMPRE todo el espacio vertical que sobra después del nombre/precio,
-// porque el ancho con el que termina imprimiéndose (y por lo tanto el grosor
-// real de cada barra) depende directo de cuánta altura le demos — reservarle
-// de entrada una fracción chica es lo que lo dejaba demasiado fino para
-// escanear a alturas de etiqueta chicas.
-const REF_HEIGHT_MM = 30;
-const REF_FONT = { name: 8, price: 9 };
+const FONT = { name: 8, price: 9 };
 const PT_TO_MM = 0.3528;
 const LINE_HEIGHT = 1.1;
 const NAME_MAX_LINES = 2; // coincide con -webkit-line-clamp: 2 del CSS
@@ -39,17 +31,10 @@ const MIN_BAR_MM = 8;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
-export function clampLabelHeight(mm) {
-  const n = Number(mm);
-  if (!Number.isFinite(n)) return DEFAULT_LABEL_HEIGHT_MM;
-  return Math.min(MAX_LABEL_HEIGHT_MM, Math.max(MIN_LABEL_HEIGHT_MM, n));
-}
-
-function sizeFor(heightMm, showName, showPrice) {
-  const h = clampLabelHeight(heightMm);
-  const scale = h / REF_HEIGHT_MM;
-  const price = round1(REF_FONT.price * scale);
-  const name = showName ? round1(REF_FONT.name * scale) : null;
+function sizeFor(showName, showPrice) {
+  const h = LABEL_HEIGHT_MM;
+  const price = FONT.price;
+  const name = showName ? FONT.name : null;
   const priceEspacioMm = showPrice ? price * PT_TO_MM * LINE_HEIGHT : 0;
   const nameEspacioMm = name
     ? name * PT_TO_MM * LINE_HEIGHT * NAME_MAX_LINES
@@ -118,13 +103,9 @@ function labelHtml(item, c, showPrice, showName) {
  */
 export function buildLabelsHtml(
   items,
-  {
-    heightMm = DEFAULT_LABEL_HEIGHT_MM,
-    showPrice = true,
-    showName = false,
-  } = {},
+  { showPrice = true, showName = false } = {},
 ) {
-  const c = sizeFor(heightMm, showName, showPrice);
+  const c = sizeFor(showName, showPrice);
   let body = "";
   let count = 0;
   for (const item of items) {
@@ -167,12 +148,8 @@ img { display: block; flex: none; }
 }
 
 export async function printLabels(items, opts = {}) {
-  const {
-    heightMm = DEFAULT_LABEL_HEIGHT_MM,
-    showName = false,
-    showPrice = true,
-  } = opts;
-  const c = sizeFor(heightMm, showName, showPrice);
+  const { showName = false, showPrice = true } = opts;
+  const c = sizeFor(showName, showPrice);
   const { html, count } = buildLabelsHtml(items, opts);
 
   if (isWeb) {

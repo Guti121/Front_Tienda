@@ -3,23 +3,12 @@ import { View } from "react-native";
 
 import {
   printLabels,
-  clampLabelHeight,
-  DEFAULT_LABEL_HEIGHT_MM,
+  LABEL_HEIGHT_MM,
   LABEL_WIDTH_MM,
   MAX_COPIES,
-  MAX_LABEL_HEIGHT_MM,
   MAX_TOTAL,
-  MIN_LABEL_HEIGHT_MM,
 } from "../../../features/products/barcodeLabels";
-import {
-  Button,
-  Sheet,
-  Stepper,
-  Text,
-  TextField,
-  Toggle,
-  useToast,
-} from "../../../ui";
+import { Button, Sheet, Stepper, Text, Toggle, useToast } from "../../../ui";
 
 const clamp = (n) => Math.min(MAX_COPIES, Math.max(1, Math.floor(n) || 1));
 
@@ -31,8 +20,6 @@ const clamp = (n) => Math.min(MAX_COPIES, Math.max(1, Math.floor(n) || 1));
 export default function LabelPrintSheet({ visible, onClose, items = [] }) {
   const toast = useToast();
 
-  const [heightTxt, setHeightTxt] = useState(String(DEFAULT_LABEL_HEIGHT_MM));
-  const heightMm = clampLabelHeight(heightTxt);
   const [showPrice, setShowPrice] = useState(true);
   const [showName, setShowName] = useState(false);
   const [perStock, setPerStock] = useState(true); // una etiqueta por unidad
@@ -69,7 +56,7 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
           barcodeImageUrl: i.barcodeImageUrl,
           copies: copiesFor(i),
         })),
-        { heightMm, showPrice, showName },
+        { showPrice, showName },
       );
       onClose();
     } catch (err) {
@@ -82,17 +69,8 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
   return (
     <Sheet visible={visible} onClose={onClose} title="Imprimir etiquetas">
       <Text muted variant="small">
-        Sticker de {LABEL_WIDTH_MM}mm de ancho (fijo) — elegí el alto
-      </Text>
-      <TextField
-        label={`Alto (mm, ${MIN_LABEL_HEIGHT_MM}-${MAX_LABEL_HEIGHT_MM})`}
-        value={heightTxt}
-        onChangeText={(t) => setHeightTxt(t.replace(/[^0-9]/g, ""))}
-        keyboardType="numeric"
-        placeholder={String(DEFAULT_LABEL_HEIGHT_MM)}
-      />
-      <Text variant="caption" muted>
-        Imprime a {LABEL_WIDTH_MM} x {heightMm}mm.
+        Sticker de {LABEL_WIDTH_MM} x {LABEL_HEIGHT_MM}mm (tamaño fijo del
+        rollo).
       </Text>
 
       {multiple ? (
