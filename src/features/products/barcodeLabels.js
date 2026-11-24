@@ -27,6 +27,12 @@ const LINE_HEIGHT = 1.1;
 const NAME_MAX_LINES = 2; // coincide con -webkit-line-clamp: 2 del CSS
 const LABEL_PADDING_MM = 2.4; // 1.2mm arriba + 1.2mm abajo, ver .label
 const MIN_BAR_MM = 8;
+// El PNG del backend mide ~44.3x23.7mm (aspecto ~1.87:1): a lo ancho
+// disponible completo (56mm) ya se ve a ~30mm de alto — darle más caja que
+// eso no agranda el código, solo deja un hueco vacío arriba o abajo del
+// (porque la caja lo centra). Con el sticker a 100mm de alto, sin este tope
+// la caja terminaba ocupando casi todo el largo y el precio quedaba lejos.
+const MAX_BAR_MM = 40;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -38,9 +44,9 @@ function sizeFor(showName, showPrice) {
   const nameEspacioMm = name
     ? name * PT_TO_MM * LINE_HEIGHT * NAME_MAX_LINES
     : 0;
-  const bar = Math.max(
-    MIN_BAR_MM,
-    h - LABEL_PADDING_MM - priceEspacioMm - nameEspacioMm,
+  const bar = Math.min(
+    MAX_BAR_MM,
+    Math.max(MIN_BAR_MM, h - LABEL_PADDING_MM - priceEspacioMm - nameEspacioMm),
   );
   return {
     w: LABEL_WIDTH_MM,
@@ -129,8 +135,8 @@ export function buildLabelsHtml(
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; }
 .label { width: ${c.w}mm; height: ${c.h}mm; padding: 1.2mm ${SIDE_PADDING_MM}mm;
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  overflow: hidden; page-break-after: always; break-after: page;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 1.5mm; overflow: hidden; page-break-after: always; break-after: page;
   font-family: Arial, Helvetica, sans-serif; color: #000; text-align: center; }
 .label:last-child { page-break-after: auto; break-after: auto; }
 ${
