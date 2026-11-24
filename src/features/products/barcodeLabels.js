@@ -114,7 +114,17 @@ export async function printLabels(items, opts = {}) {
     setTimeout(() => w.print(), 250);
   } else {
     const pt = 72 / 25.4; // mm -> puntos (iOS usa width/height en pt)
-    await Print.printAsync({ html, width: c.w * pt, height: c.h * pt });
+    // Todos los tamaños de sticker son más anchos que altos — sin esto,
+    // expo-print asume portrait por defecto y el sistema rota la
+    // etiqueta (el código de barras sale vertical en vez de horizontal).
+    const orientation =
+      c.w >= c.h ? Print.Orientation.landscape : Print.Orientation.portrait;
+    await Print.printAsync({
+      html,
+      width: c.w * pt,
+      height: c.h * pt,
+      orientation,
+    });
   }
   return count;
 }
