@@ -34,6 +34,7 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
   const [heightTxt, setHeightTxt] = useState(String(DEFAULT_LABEL_HEIGHT_MM));
   const heightMm = clampLabelHeight(heightTxt);
   const [showPrice, setShowPrice] = useState(true);
+  const [showName, setShowName] = useState(false);
   const [perStock, setPerStock] = useState(true); // una etiqueta por unidad
   const [fixedCopies, setFixedCopies] = useState(1);
   const [printing, setPrinting] = useState(false);
@@ -68,7 +69,7 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
           barcodeImageUrl: i.barcodeImageUrl,
           copies: copiesFor(i),
         })),
-        { heightMm, showPrice },
+        { heightMm, showPrice, showName },
       );
       onClose();
     } catch (err) {
@@ -124,6 +125,15 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
         value={showPrice}
         onValueChange={setShowPrice}
       />
+      <Toggle
+        label="Mostrar el nombre del producto"
+        value={showName}
+        onValueChange={setShowName}
+      />
+      <Text variant="caption" muted>
+        Sin el nombre, el código de barras sale más grande (más fácil de
+        escanear).
+      </Text>
 
       <Text muted variant="small">
         {multiple

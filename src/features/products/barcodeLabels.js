@@ -22,12 +22,13 @@ export const MAX_TOTAL = 1000;
 const MAX_MODULE_MM = 0.4;
 const SIDE_PADDING_MM = 1;
 
-// Proporciones de referencia (alto 30mm) — precio/alto de barras escalan
-// junto con el alto que elija el usuario. Sin nombre en la etiqueta (solo
-// código + precio): todo ese espacio libre queda para el código de barras,
-// que si no quedaba muy chico para escanear bien.
+// Proporciones de referencia (alto 30mm) — nombre/precio/alto de barras
+// escalan junto con el alto que elija el usuario. El nombre es opcional: si
+// no se muestra, ese espacio pasa directo al código de barras (más grande,
+// más fácil de escanear); si se muestra, el código cede un poco de alto.
 const REF_HEIGHT_MM = 30;
-const REF = { price: 9, bar: 20 };
+const REF_CON_NOMBRE = { name: 8, price: 9, bar: 12 };
+const REF_SIN_NOMBRE = { price: 9, bar: 20 };
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -37,14 +38,16 @@ export function clampLabelHeight(mm) {
   return Math.min(MAX_LABEL_HEIGHT_MM, Math.max(MIN_LABEL_HEIGHT_MM, n));
 }
 
-function sizeFor(heightMm) {
+function sizeFor(heightMm, showName) {
   const h = clampLabelHeight(heightMm);
   const scale = h / REF_HEIGHT_MM;
+  const ref = showName ? REF_CON_NOMBRE : REF_SIN_NOMBRE;
   return {
     w: LABEL_WIDTH_MM,
     h,
-    price: round1(REF.price * scale),
-    bar: round1(REF.bar * scale),
+    name: ref.name ? round1(ref.name * scale) : null,
+    price: round1(ref.price * scale),
+    bar: round1(ref.bar * scale),
   };
 }
 
@@ -60,7 +63,7 @@ const escapeHtml = (v) =>
 const clampCopies = (n) =>
   Math.min(MAX_COPIES, Math.max(1, Math.floor(Number(n)) || 1));
 
-function labelHtml(item, c, showPrice) {
+function labelHtml(item, c, showPrice, showName) {
   const anchoDisponibleMm = c.w - 2 * SIDE_PADDING_MM;
   let barcode;
   if (item.barcodeImageUrl) {
@@ -80,24 +83,32 @@ function labelHtml(item, c, showPrice) {
     const moduleMm = Math.min(MAX_MODULE_MM, anchoDisponibleMm / TOTAL_MODULES);
     barcode = ean13ImgTag(item.code, { moduleMm, barHeightMm: c.bar });
   }
+  const name = showName
+    ? `<div class="name">${escapeHtml(item.nombre)}</div>`
+    : "";
   const price =
     showPrice && item.valor != null
       ? `<div class="price">${escapeHtml(pesosFormat(item.valor))}</div>`
       : "";
-  return `<div class="label">${price}${barcode}</div>`;
+  return `<div class="label">${name}${price}${barcode}</div>`;
 }
 
 /**
  * HTML imprimible. `items`: [{ nombre, valor, code, copies }] — `nombre` solo
- * se usa en mensajes de error, no se imprime en la etiqueta (código + precio
- * nomás, para dejarle todo el espacio al código de barras). Devuelve
- * { html, count } o lanza si algún código no es un EAN-13 válido.
+ * se imprime en la etiqueta si `showName` está activo (por defecto no, para
+ * dejarle todo el espacio al código de barras); siempre se usa en los
+ * mensajes de error. Devuelve { html, count } o lanza si algún código no es
+ * un EAN-13 válido.
  */
 export function buildLabelsHtml(
   items,
-  { heightMm = DEFAULT_LABEL_HEIGHT_MM, showPrice = true } = {},
+  {
+    heightMm = DEFAULT_LABEL_HEIGHT_MM,
+    showPrice = true,
+    showName = false,
+  } = {},
 ) {
-  const c = sizeFor(heightMm);
+  const c = sizeFor(heightMm, showName);
   let body = "";
   let count = 0;
   for (const item of items) {
@@ -106,7 +117,7 @@ export function buildLabelsHtml(
         `“${item.nombre}” no tiene un código de barras válido todavía.`,
       );
     }
-    const one = labelHtml(item, c, showPrice);
+    const one = labelHtml(item, c, showPrice, showName);
     const copies = clampCopies(item.copies);
     body += one.repeat(copies);
     count += copies;
@@ -126,6 +137,13 @@ html, body { margin: 0; padding: 0; background: #fff; }
   overflow: hidden; page-break-after: always; break-after: page;
   font-family: Arial, Helvetica, sans-serif; color: #000; text-align: center; }
 .label:last-child { page-break-after: auto; break-after: auto; }
+${
+  c.name
+    ? `.name { font-size: ${c.name}pt; font-weight: 700; line-height: 1.1; max-width: 100%;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere; }`
+    : ""
+}
 .price { font-size: ${c.price}pt; font-weight: 700; line-height: 1.1; }
 img { display: block; flex: none; }
 </style></head><body>${body}</body></html>`;
@@ -133,8 +151,8 @@ img { display: block; flex: none; }
 }
 
 export async function printLabels(items, opts = {}) {
-  const { heightMm = DEFAULT_LABEL_HEIGHT_MM } = opts;
-  const c = sizeFor(heightMm);
+  const { heightMm = DEFAULT_LABEL_HEIGHT_MM, showName = false } = opts;
+  const c = sizeFor(heightMm, showName);
   const { html, count } = buildLabelsHtml(items, opts);
 
   if (isWeb) {
