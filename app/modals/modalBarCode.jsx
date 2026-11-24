@@ -31,6 +31,7 @@ export default function ModalBarCode() {
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState(null); // producto encontrado -> Sheet
   const [qty, setQty] = useState(1);
+  const [tallaId, setTallaId] = useState(null);
   const [webCamFailed, setWebCamFailed] = useState(false); // web: cae al fallback de foto
 
   const lookupText = async (value) => {
@@ -41,6 +42,7 @@ export default function ModalBarCode() {
       if (product?.id) {
         setFound(product);
         setQty(1);
+        setTallaId(null);
       } else {
         toast.error("Producto no encontrado.");
       }
@@ -79,6 +81,7 @@ export default function ModalBarCode() {
       if (product?.id) {
         setFound(product);
         setQty(1);
+        setTallaId(null);
       } else {
         toast.error("No se reconoció el producto.");
       }
@@ -94,12 +97,21 @@ export default function ModalBarCode() {
     lookupText(data);
   };
 
+  const tieneTallas = (found?.tallas?.length ?? 0) > 0;
+  const tallaElegida = found?.tallas?.find((t) => t.id === tallaId) ?? null;
+
   const addFound = async () => {
+    if (tieneTallas && !tallaElegida) {
+      toast.error("Elegí una talla.");
+      return;
+    }
     await addToCart(
       {
         producto: found.id,
         nombrePro: found.nombre,
         valorPro: found.valor,
+        talla: tallaElegida?.id ?? null,
+        tallaNombre: tallaElegida?.talla ?? null,
       },
       qty,
     );
@@ -202,6 +214,38 @@ export default function ModalBarCode() {
               <Text muted>Precio</Text>
               <Text weight="bold">{pesosFormat(found.valor)}</Text>
             </View>
+
+            {tieneTallas ? (
+              <View style={{ gap: spacing.xs }}>
+                <Text muted>Talla</Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    gap: spacing.sm,
+                  }}
+                >
+                  {found.tallas.map((t) => {
+                    const agotada = t.unidades_disponibles === 0;
+                    const activa = tallaId === t.id;
+                    return (
+                      <Button
+                        key={t.id}
+                        title={t.talla}
+                        variant={activa ? "primary" : "secondary"}
+                        fullWidth={false}
+                        disabled={agotada}
+                        onPress={() => {
+                          setTallaId(t.id);
+                          setQty(1);
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+
             <View
               style={{
                 flexDirection: "row",
@@ -210,7 +254,15 @@ export default function ModalBarCode() {
               }}
             >
               <Text muted>Cantidad</Text>
-              <Stepper value={qty} onChange={setQty} />
+              <Stepper
+                value={qty}
+                onChange={setQty}
+                max={
+                  tieneTallas
+                    ? (tallaElegida?.unidades_disponibles ?? 0)
+                    : undefined
+                }
+              />
             </View>
             <Button title="Agregar al carrito" onPress={addFound} />
           </>
