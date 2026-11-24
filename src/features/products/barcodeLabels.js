@@ -22,13 +22,20 @@ export const MAX_TOTAL = 1000;
 const MAX_MODULE_MM = 0.4;
 const SIDE_PADDING_MM = 1;
 
-// Proporciones de referencia (alto 30mm) — nombre/precio/alto de barras
-// escalan junto con el alto que elija el usuario. El nombre es opcional: si
-// no se muestra, ese espacio pasa directo al código de barras (más grande,
-// más fácil de escanear); si se muestra, el código cede un poco de alto.
+// Tamaño de letra de referencia (alto 30mm) — escala junto con el alto que
+// elija el usuario. El código de barras NO tiene un alto de referencia fijo:
+// ocupa SIEMPRE todo el espacio vertical que sobra después del nombre/precio,
+// porque el ancho con el que termina imprimiéndose (y por lo tanto el grosor
+// real de cada barra) depende directo de cuánta altura le demos — reservarle
+// de entrada una fracción chica es lo que lo dejaba demasiado fino para
+// escanear a alturas de etiqueta chicas.
 const REF_HEIGHT_MM = 30;
-const REF_CON_NOMBRE = { name: 8, price: 9, bar: 12 };
-const REF_SIN_NOMBRE = { price: 9, bar: 20 };
+const REF_FONT = { name: 8, price: 9 };
+const PT_TO_MM = 0.3528;
+const LINE_HEIGHT = 1.1;
+const NAME_MAX_LINES = 2; // coincide con -webkit-line-clamp: 2 del CSS
+const LABEL_PADDING_MM = 2.4; // 1.2mm arriba + 1.2mm abajo, ver .label
+const MIN_BAR_MM = 8;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -38,16 +45,25 @@ export function clampLabelHeight(mm) {
   return Math.min(MAX_LABEL_HEIGHT_MM, Math.max(MIN_LABEL_HEIGHT_MM, n));
 }
 
-function sizeFor(heightMm, showName) {
+function sizeFor(heightMm, showName, showPrice) {
   const h = clampLabelHeight(heightMm);
   const scale = h / REF_HEIGHT_MM;
-  const ref = showName ? REF_CON_NOMBRE : REF_SIN_NOMBRE;
+  const price = round1(REF_FONT.price * scale);
+  const name = showName ? round1(REF_FONT.name * scale) : null;
+  const priceEspacioMm = showPrice ? price * PT_TO_MM * LINE_HEIGHT : 0;
+  const nameEspacioMm = name
+    ? name * PT_TO_MM * LINE_HEIGHT * NAME_MAX_LINES
+    : 0;
+  const bar = Math.max(
+    MIN_BAR_MM,
+    h - LABEL_PADDING_MM - priceEspacioMm - nameEspacioMm,
+  );
   return {
     w: LABEL_WIDTH_MM,
     h,
-    name: ref.name ? round1(ref.name * scale) : null,
-    price: round1(ref.price * scale),
-    bar: round1(ref.bar * scale),
+    name,
+    price,
+    bar: round1(bar),
   };
 }
 
@@ -108,7 +124,7 @@ export function buildLabelsHtml(
     showName = false,
   } = {},
 ) {
-  const c = sizeFor(heightMm, showName);
+  const c = sizeFor(heightMm, showName, showPrice);
   let body = "";
   let count = 0;
   for (const item of items) {
@@ -151,8 +167,12 @@ img { display: block; flex: none; }
 }
 
 export async function printLabels(items, opts = {}) {
-  const { heightMm = DEFAULT_LABEL_HEIGHT_MM, showName = false } = opts;
-  const c = sizeFor(heightMm, showName);
+  const {
+    heightMm = DEFAULT_LABEL_HEIGHT_MM,
+    showName = false,
+    showPrice = true,
+  } = opts;
+  const c = sizeFor(heightMm, showName, showPrice);
   const { html, count } = buildLabelsHtml(items, opts);
 
   if (isWeb) {
