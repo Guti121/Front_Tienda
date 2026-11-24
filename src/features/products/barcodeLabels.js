@@ -61,26 +61,29 @@ const clampCopies = (n) =>
 
 function labelHtml(item, c, showPrice) {
   const anchoDisponibleMm = c.w - 2 * SIDE_PADDING_MM;
-  let img;
+  let barcode;
   if (item.barcodeImageUrl) {
     // Mismo PNG que se ve en el detalle del producto (lo genera el backend
-    // con python-barcode): se reusa tal cual, solo escalando el ANCHO y
-    // dejando el alto en "auto" para no distorsionar las proporciones —
-    // redibujar las barras localmente es lo que podía desalinearlas.
-    img =
+    // con python-barcode): se reusa tal cual. Va dentro de una caja de
+    // tamaño fijo (ancho disponible x alto proporcional al sticker) con
+    // object-fit: contain, para que ENCOJA hasta entrar sin recortarse ni
+    // estirarse — redibujar las barras localmente es lo que podía
+    // desalinearlas.
+    barcode =
+      `<div style="width:${anchoDisponibleMm}mm;height:${c.bar}mm;display:flex;align-items:center;justify-content:center;overflow:hidden">` +
       `<img src="${escapeHtml(item.barcodeImageUrl)}" alt="" ` +
-      `style="display:block;width:${anchoDisponibleMm}mm;height:auto" />`;
+      `style="max-width:100%;max-height:100%;object-fit:contain" /></div>`;
   } else {
     // Sin el PNG del backend todavía disponible (producto recién creado,
     // la tarea de Celery aún no corrió): se genera localmente como respaldo.
     const moduleMm = Math.min(MAX_MODULE_MM, anchoDisponibleMm / TOTAL_MODULES);
-    img = ean13ImgTag(item.code, { moduleMm, barHeightMm: c.bar });
+    barcode = ean13ImgTag(item.code, { moduleMm, barHeightMm: c.bar });
   }
   const price =
     showPrice && item.valor != null
       ? `<div class="price">${escapeHtml(pesosFormat(item.valor))}</div>`
       : "";
-  return `<div class="label"><div class="name">${escapeHtml(item.nombre)}</div>${price}${img}</div>`;
+  return `<div class="label"><div class="name">${escapeHtml(item.nombre)}</div>${price}${barcode}</div>`;
 }
 
 /**
@@ -144,16 +147,16 @@ export async function printLabels(items, opts = {}) {
     setTimeout(() => w.print(), 250);
   } else {
     const pt = 72 / 25.4; // mm -> puntos (iOS usa width/height en pt)
-    // Sin esto expo-print asume portrait por defecto; si el alto elegido es
-    // menor al ancho (58mm) la etiqueta es landscape y el sistema la rota
-    // (el código de barras sale vertical en vez de horizontal) si no se avisa.
-    const orientation =
-      c.w >= c.h ? Print.Orientation.landscape : Print.Orientation.portrait;
+    // Portrait siempre: la impresora de rollo continuo de 58mm espera que el
+    // ancho declarado sea el eje fijo del rollo, sin importar si el alto es
+    // mayor o menor — igual que el ticket de factura (58mm), que nunca pide
+    // landscape. Pedir landscape acá hacía que imprimiera a lo largo del
+    // rollo en vez de a lo ancho.
     await Print.printAsync({
       html,
       width: c.w * pt,
       height: c.h * pt,
-      orientation,
+      orientation: Print.Orientation.portrait,
     });
   }
   return count;
