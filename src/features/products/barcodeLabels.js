@@ -19,20 +19,27 @@ export const MAX_TOTAL = 1000;
 
 // Barra más angosta: hasta 0,4 mm. Recomendado >= 0,33 mm.
 const MAX_MODULE_MM = 0.4;
-const SIDE_PADDING_MM = 1;
 
-const FONT = { name: 8, price: 9 };
+// ---- Márgenes y espaciado del sticker (mm) — TOCAR ACÁ para ajustar el
+// layout a mano. Se usan tanto para calcular cuánto alto le queda libre al
+// código de barras como en el CSS que arma el HTML a imprimir más abajo. ----
+const SIDE_PADDING_MM = 1; // izquierda/derecha del sticker, cada lado
+const VERTICAL_PADDING_MM = 1.2; // arriba/abajo del sticker, cada lado
+const GAP_MM = 1.5; // separación entre nombre, precio y código
+const MIN_BAR_MM = 8; // piso: nunca le damos menos caja que esto al código
+// El PNG del backend mide ~44.3x23.7mm (aspecto ~1.87:1): a lo ancho
+// disponible completo (56mm) ya se ve a ~30mm de alto — darle más caja que
+// eso no agranda el código, solo deja un hueco vacío (la caja lo centra).
+// Bajá este número si querés que el sticker impreso sea más corto (menos
+// papel desperdiciado al final); subilo solo si tu código de barras
+// necesitara más alto por algún motivo — no lo va a agrandar más allá de
+// lo que ya permite el ancho completo del sticker.
+const MAX_BAR_MM = 40;
+
+const FONT = { name: 8, price: 9 }; // tamaño de letra, en pt
 const PT_TO_MM = 0.3528;
 const LINE_HEIGHT = 1.1;
 const NAME_MAX_LINES = 2; // coincide con -webkit-line-clamp: 2 del CSS
-const LABEL_PADDING_MM = 2.4; // 1.2mm arriba + 1.2mm abajo, ver .label
-const MIN_BAR_MM = 8;
-// El PNG del backend mide ~44.3x23.7mm (aspecto ~1.87:1): a lo ancho
-// disponible completo (56mm) ya se ve a ~30mm de alto — darle más caja que
-// eso no agranda el código, solo deja un hueco vacío arriba o abajo del
-// (porque la caja lo centra). Con el sticker a 100mm de alto, sin este tope
-// la caja terminaba ocupando casi todo el largo y el precio quedaba lejos.
-const MAX_BAR_MM = 40;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -44,10 +51,14 @@ function sizeFor(showName, showPrice) {
   const nameEspacioMm = name
     ? name * PT_TO_MM * LINE_HEIGHT * NAME_MAX_LINES
     : 0;
-  const bar = Math.min(
-    MAX_BAR_MM,
-    Math.max(MIN_BAR_MM, h - LABEL_PADDING_MM - priceEspacioMm - nameEspacioMm),
-  );
+  const gaps = (showName ? 1 : 0) + (showPrice ? 1 : 0); // ver GAP_MM
+  const libreMm =
+    h -
+    VERTICAL_PADDING_MM * 2 -
+    priceEspacioMm -
+    nameEspacioMm -
+    gaps * GAP_MM;
+  const bar = Math.min(MAX_BAR_MM, Math.max(MIN_BAR_MM, libreMm));
   return {
     w: LABEL_WIDTH_MM,
     h,
@@ -134,9 +145,9 @@ export function buildLabelsHtml(
 @page { size: ${c.w}mm ${c.h}mm; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; }
-.label { width: ${c.w}mm; height: ${c.h}mm; padding: 1.2mm ${SIDE_PADDING_MM}mm;
+.label { width: ${c.w}mm; height: ${c.h}mm; padding: ${VERTICAL_PADDING_MM}mm ${SIDE_PADDING_MM}mm;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-  gap: 1.5mm; overflow: hidden; page-break-after: always; break-after: page;
+  gap: ${GAP_MM}mm; overflow: hidden; page-break-after: always; break-after: page;
   font-family: Arial, Helvetica, sans-serif; color: #000; text-align: center; }
 .label:last-child { page-break-after: auto; break-after: auto; }
 ${
