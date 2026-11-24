@@ -5,7 +5,7 @@ import * as Print from "expo-print";
 
 import { pesosFormat } from "../../components/icons/functionFormat";
 import { isWeb } from "../../components/token/localstorage";
-import { ean13Svg, isValidEan13, TOTAL_MODULES } from "./ean13";
+import { ean13ImgTag, isValidEan13, TOTAL_MODULES } from "./ean13";
 
 // Ancho fijo: la única impresora de stickers que se usa es de 58mm. El alto
 // lo elige el usuario (hay rollos de distintos altos precortados) — el resto
@@ -64,12 +64,12 @@ function labelHtml(item, c, showPrice) {
     MAX_MODULE_MM,
     (c.w - 2 * SIDE_PADDING_MM) / TOTAL_MODULES,
   );
-  const svg = ean13Svg(item.code, { moduleMm, barHeightMm: c.bar });
+  const img = ean13ImgTag(item.code, { moduleMm, barHeightMm: c.bar });
   const price =
     showPrice && item.valor != null
       ? `<div class="price">${escapeHtml(pesosFormat(item.valor))}</div>`
       : "";
-  return `<div class="label"><div class="name">${escapeHtml(item.nombre)}</div>${price}${svg}</div>`;
+  return `<div class="label"><div class="name">${escapeHtml(item.nombre)}</div>${price}${img}</div>`;
 }
 
 /**
@@ -113,7 +113,7 @@ html, body { margin: 0; padding: 0; background: #fff; }
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow-wrap: anywhere; }
 .price { font-size: ${c.price}pt; font-weight: 700; line-height: 1.1; }
-svg { display: block; flex: none; }
+img { display: block; flex: none; }
 </style></head><body>${body}</body></html>`;
   return { html, count };
 }

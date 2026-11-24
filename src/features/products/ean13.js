@@ -91,9 +91,13 @@ export function ean13Modules(code) {
  * `moduleMm` = ancho de la barra más angosta, `barHeightMm` = alto de las barras.
  * Las barras contiguas se unen en un solo <rect> (menos nodos, sin costuras).
  */
+// Franja de los dígitos debajo de las barras (mm) — compartida con
+// `ean13ImgTag` para no duplicar el número por separado.
+export const TEXT_STRIP_MM = 3;
+
 export function ean13Svg(code, { moduleMm = 0.33, barHeightMm = 14 } = {}) {
   const modules = ean13Modules(code);
-  const textMm = 3; // franja de los dígitos
+  const textMm = TEXT_STRIP_MM; // franja de los dígitos
   const barH = barHeightMm / moduleMm; // en módulos
   const textH = textMm / moduleMm;
   const fontSize = textH * 0.85;
@@ -128,4 +132,19 @@ export function ean13Svg(code, { moduleMm = 0.33, barHeightMm = 14 } = {}) {
     `shape-rendering="crispEdges"><g fill="#000">${rects}</g>` +
     `<g fill="#000">${digits}</g></svg>`
   );
+}
+
+/**
+ * Mismo código de barras que `ean13Svg`, pero envuelto en un <img> (data URI)
+ * en vez de <svg> inline. Al imprimir, el motor trata esto como UNA imagen ya
+ * cerrada que solo escala entera — no vuelve a maquetar/rasterizar cada barra
+ * por separado, que es lo que puede desalinearlas si el pipeline de
+ * impresión reescala la página a un tamaño distinto al que pedimos.
+ */
+export function ean13ImgTag(code, { moduleMm = 0.33, barHeightMm = 14 } = {}) {
+  const svg = ean13Svg(code, { moduleMm, barHeightMm });
+  const wMm = (TOTAL_MODULES * moduleMm).toFixed(3);
+  const hMm = (barHeightMm + TEXT_STRIP_MM).toFixed(3);
+  const dataUri = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  return `<img src="${dataUri}" alt="" style="display:block;width:${wMm}mm;height:${hMm}mm" />`;
 }
