@@ -7,12 +7,15 @@ import { pesosFormat } from "../../components/icons/functionFormat";
 import { isWeb } from "../../components/token/localstorage";
 import { ean13ImgTag, isValidEan13, TOTAL_MODULES } from "./ean13";
 
-// Tamaño fijo del sticker. 100mm de alto (no los 30mm del rollo real) porque
-// a esa altura el código de barras usa el ancho completo del PNG del
-// backend y el grosor de barra queda al máximo (ver sesión de ajuste de
-// `bar` más abajo) — a 30mm salía demasiado fino para escanear bien.
+// Tamaño fijo del sticker: así viene el rollo de la impresora (58mm de
+// ancho). A 30mm de alto el código de barras NO llega a usar el ancho
+// completo del PNG del backend (se calculó que haría falta más de 45mm de
+// alto para eso) — el grosor de barra queda sub-óptimo pero es el tamaño
+// real del sticker, así que `sizeFor()` le da todo el espacio libre que
+// puede (ver GAP_MM/MIN_BAR_MM más abajo, ajustados para aprovechar al
+// máximo este alto chico).
 export const LABEL_WIDTH_MM = 58;
-export const LABEL_HEIGHT_MM = 100;
+export const LABEL_HEIGHT_MM = 30;
 export const MAX_COPIES = 200;
 // Tope de etiquetas por impresión (el HTML crece ~3 KB por etiqueta).
 export const MAX_TOTAL = 1000;
@@ -25,8 +28,8 @@ const MAX_MODULE_MM = 0.4;
 // código de barras como en el CSS que arma el HTML a imprimir más abajo. ----
 const SIDE_PADDING_MM = 1; // izquierda/derecha del sticker, cada lado
 const VERTICAL_PADDING_MM = 1.2; // arriba/abajo del sticker, cada lado
-const GAP_MM = 1.5; // separación entre nombre, precio y código
-const MIN_BAR_MM = 8; // piso: nunca le damos menos caja que esto al código
+const GAP_MM = 0; // separación entre nombre, precio y código
+const MIN_BAR_MM = 1; // piso: nunca le damos menos caja que esto al código
 // El PNG del backend mide ~44.3x23.7mm (aspecto ~1.87:1): a lo ancho
 // disponible completo (56mm) ya se ve a ~30mm de alto — darle más caja que
 // eso no agranda el código, solo deja un hueco vacío (la caja lo centra).
