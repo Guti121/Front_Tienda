@@ -7,13 +7,12 @@ import { pesosFormat } from "../../components/icons/functionFormat";
 import { isWeb } from "../../components/token/localstorage";
 import { ean13ImgTag, isValidEan13, TOTAL_MODULES } from "./ean13";
 
-// Tamaño fijo: así viene el rollo de la única impresora de stickers que se
-// usa. Nombre/precio/alto de barras se calculan para este tamaño exacto — el
-// código de barras ocupa SIEMPRE todo el espacio vertical que sobra después
-// del nombre/precio, porque el ancho con el que termina imprimiéndose (y por
-// lo tanto el grosor real de cada barra) depende directo de esa altura.
+// Tamaño fijo del sticker. 100mm de alto (no los 30mm del rollo real) porque
+// a esa altura el código de barras usa el ancho completo del PNG del
+// backend y el grosor de barra queda al máximo (ver sesión de ajuste de
+// `bar` más abajo) — a 30mm salía demasiado fino para escanear bien.
 export const LABEL_WIDTH_MM = 58;
-export const LABEL_HEIGHT_MM = 30;
+export const LABEL_HEIGHT_MM = 100;
 export const MAX_COPIES = 200;
 // Tope de etiquetas por impresión (el HTML crece ~3 KB por etiqueta).
 export const MAX_TOTAL = 1000;

@@ -30,15 +30,16 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
   const printable = useMemo(() => items.filter((i) => i.code), [items]);
   const skipped = items.length - printable.length;
 
-  // Con un solo producto: un stepper de copias que arranca en el stock.
+  // Con un solo producto: un stepper de copias que siempre arranca en 1
+  // (antes arrancaba en el stock disponible, que no es lo que se quiere
+  // imprimir normalmente).
   const single = items.length === 1 ? items[0] : null;
   const singleId = single?.id;
-  const singleStock = single?.stock;
   useEffect(() => {
     if (visible && singleId != null) {
-      setFixedCopies(clamp(Number(singleStock) || 1));
+      setFixedCopies(1);
     }
-  }, [visible, singleId, singleStock]);
+  }, [visible, singleId]);
 
   const copiesFor = (item) =>
     multiple && perStock ? clamp(Number(item.stock) || 1) : fixedCopies;
@@ -69,8 +70,8 @@ export default function LabelPrintSheet({ visible, onClose, items = [] }) {
   return (
     <Sheet visible={visible} onClose={onClose} title="Imprimir etiquetas">
       <Text muted variant="small">
-        Sticker de {LABEL_WIDTH_MM} x {LABEL_HEIGHT_MM}mm (tamaño fijo del
-        rollo).
+        Sticker de {LABEL_WIDTH_MM} x {LABEL_HEIGHT_MM}mm (tamaño fijo, el
+        código de barras sale más claro a este alto).
       </Text>
 
       {multiple ? (
