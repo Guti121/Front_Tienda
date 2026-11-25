@@ -59,11 +59,9 @@ export default function DailyStockTaking() {
     [daily.data],
   );
 
-  const netas =
-    resumen &&
-    Number(resumen.total_ventas || 0) -
-      Number(resumen.valor_al_por_mayor || 0) -
-      Number(resumen.costos_fijos_cubiertos || 0);
+  // Calculado en el backend (ya descuenta el costo de lo devuelto, no solo
+  // la plata de la devolución) — ver ResumenVentasMensualView.
+  const netas = resumen && Number(resumen.ganancia_neta || 0);
 
   const desglose = summaryQ.data?.ganancia_por_consignacion;
   const hayConsignacion =
