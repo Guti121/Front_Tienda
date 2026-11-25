@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
+import * as WebBrowser from "expo-web-browser";
 
 import {
   retrievePagoOnlineConfig,
   updatePagoOnlineConfig,
+  iniciarConexionMercadoPago,
+  desconectarMercadoPago,
 } from "../../../api/pagoOnline";
 import { ApiError } from "../../../api/http";
+import { isWeb } from "../../token/localstorage";
 import { useTheme } from "../../../theme/ThemeProvider";
 import {
   Button,
@@ -20,6 +24,9 @@ import {
   Toggle,
   useToast,
 } from "../../../ui";
+import { toLocalDateStr } from "../../../utils/date";
+
+const DEEP_LINK_RETORNO = "mystockapp://pago-online";
 
 export default function PagoOnline() {
   const { colors, spacing } = useTheme();
@@ -31,38 +38,83 @@ export default function PagoOnline() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["pagoOnlineConfig"],
     queryFn: retrievePagoOnlineConfig,
+    // En web, "Conectar" abre una pestaña nueva: al volver a esta, se
+    // refresca solo (no hay deep link que interceptar como en la app nativa).
+    refetchOnWindowFocus: isWeb,
   });
 
-  const [aceptaPagoOnline, setAceptaPagoOnline] = useState(false);
   const [accessToken, setAccessToken] = useState("");
-  const [editable, setEditable] = useState(false);
+  const [avanzadoAbierto, setAvanzadoAbierto] = useState(false);
 
-  useEffect(() => {
-    if (data) setAceptaPagoOnline(data.acepta_pago_online ?? false);
-  }, [data]);
+  const conectada = Boolean(data?.mercadopago_conectado);
+  const requiereReconexion =
+    data?.acepta_pago_online === false &&
+    !conectada &&
+    Boolean(data?.mercadopago_access_token_estado) &&
+    data.mercadopago_access_token_estado !== "sin configurar";
 
-  const dirty =
-    aceptaPagoOnline !== (data?.acepta_pago_online ?? false) ||
-    Boolean(accessToken);
-
-  const save = useMutation({
-    mutationFn: () => {
-      const patch = {};
-      if (aceptaPagoOnline !== (data?.acepta_pago_online ?? false)) {
-        patch.acepta_pago_online = aceptaPagoOnline;
-      }
-      if (accessToken) patch.mercadopago_access_token = accessToken;
-      return updatePagoOnlineConfig(patch);
-    },
+  const toggleAceptaPagoOnline = useMutation({
+    mutationFn: (value) =>
+      updatePagoOnlineConfig({ acepta_pago_online: value }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pagoOnlineConfig"] });
-      setEditable(false);
-      setAccessToken("");
-      toast.success("Pago en línea actualizado");
     },
     onError: (err) =>
       toast.error(
         err instanceof ApiError ? err.message : "No se pudo actualizar.",
+      ),
+  });
+
+  const guardarTokenManual = useMutation({
+    mutationFn: () =>
+      updatePagoOnlineConfig({ mercadopago_access_token: accessToken }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pagoOnlineConfig"] });
+      setAccessToken("");
+      toast.success("Token guardado");
+    },
+    onError: (err) =>
+      toast.error(
+        err instanceof ApiError ? err.message : "No se pudo guardar el token.",
+      ),
+  });
+
+  const conectar = useMutation({
+    mutationFn: async () => {
+      const { url } = await iniciarConexionMercadoPago();
+      if (isWeb) {
+        window.open(url, "_blank");
+        return { type: "web" };
+      }
+      return WebBrowser.openAuthSessionAsync(url, DEEP_LINK_RETORNO);
+    },
+    onSuccess: (result) => {
+      if (result.type === "web") return; // se refresca solo al volver a la pestaña
+      if (result.type !== "success") return; // el usuario cerró el navegador sin terminar
+      queryClient.invalidateQueries({ queryKey: ["pagoOnlineConfig"] });
+      if (result.url?.includes("conectado=1")) {
+        toast.success("Cuenta de Mercado Pago conectada");
+      } else {
+        toast.error("No se pudo conectar la cuenta de Mercado Pago.");
+      }
+    },
+    onError: (err) =>
+      toast.error(
+        err instanceof ApiError
+          ? err.message
+          : "No se pudo iniciar la conexión.",
+      ),
+  });
+
+  const desconectar = useMutation({
+    mutationFn: desconectarMercadoPago,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pagoOnlineConfig"] });
+      toast.success("Cuenta de Mercado Pago desconectada");
+    },
+    onError: (err) =>
+      toast.error(
+        err instanceof ApiError ? err.message : "No se pudo desconectar.",
       ),
   });
 
@@ -84,71 +136,129 @@ export default function PagoOnline() {
         cliente entra directo a tu cuenta, nunca pasa por esta app.
       </Text>
 
-      <Card level={1} style={{ gap: spacing.md }}>
-        <Toggle
-          label="Aceptar pagos en línea"
-          value={aceptaPagoOnline}
-          onValueChange={(v) => editable && setAceptaPagoOnline(v)}
-          disabled={!editable}
-        />
-      </Card>
+      {requiereReconexion ? (
+        <Card level={1} style={{ gap: spacing.sm, borderColor: colors.danger }}>
+          <Text weight="bold" color="danger">
+            Se desconectó tu cuenta de Mercado Pago
+          </Text>
+          <Text variant="small" muted>
+            No se pudo renovar la conexión. Volvé a conectarla para seguir
+            aceptando pagos en línea.
+          </Text>
+        </Card>
+      ) : null}
 
-      <Card level={0} style={{ gap: spacing.md }}>
+      <Card level={1} style={{ gap: spacing.md }}>
         <Text variant="small" weight="medium" muted>
-          Credenciales de Mercado Pago
+          Cuenta de Mercado Pago
         </Text>
-        <View style={{ gap: spacing.xs }}>
-          <Text variant="small" weight="medium" muted>
-            Access Token
+        {conectada ? (
+          <>
+            {data.mercadopago_user_id ? (
+              <Text variant="small">Cuenta: {data.mercadopago_user_id}</Text>
+            ) : null}
+            <Text variant="small" muted>
+              Modo:{" "}
+              {data.mercadopago_live_mode === null
+                ? "desconocido"
+                : data.mercadopago_live_mode
+                  ? "producción"
+                  : "prueba"}
+            </Text>
+            {data.mercadopago_conectado_en ? (
+              <Text variant="small" muted>
+                Conectada el{" "}
+                {toLocalDateStr(new Date(data.mercadopago_conectado_en))}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <Text variant="small" muted>
+            {data?.mercadopago_access_token_estado === "sin configurar"
+              ? "Todavía no conectaste ninguna cuenta."
+              : data?.mercadopago_access_token_estado}
           </Text>
-          <Text variant="caption" style={{ color: colors.textFaint }}>
-            {data?.mercadopago_access_token_estado}
-          </Text>
-          {editable ? (
-            <TextField
-              value={accessToken}
-              onChangeText={setAccessToken}
-              editable={editable}
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-              placeholder="Pegar un access token nuevo para reemplazarlo"
+        )}
+
+        {isCreator ? (
+          conectada ? (
+            <Button
+              title="Desconectar"
+              variant="danger"
+              loading={desconectar.isPending}
+              onPress={() => desconectar.mutate()}
             />
-          ) : null}
-        </View>
+          ) : (
+            <Button
+              title={
+                requiereReconexion ? "Reconectar" : "Conectar con Mercado Pago"
+              }
+              loading={conectar.isPending}
+              left={
+                <Icon
+                  name="link-variant"
+                  size={18}
+                  color={colors.textOnBrand}
+                />
+              }
+              onPress={() => conectar.mutate()}
+            />
+          )
+        ) : null}
       </Card>
 
       {isCreator ? (
-        <View style={{ gap: spacing.md }}>
-          {editable ? (
-            <>
-              <Button
-                title="Guardar cambios"
-                loading={save.isPending}
-                disabled={!dirty}
-                onPress={() => save.mutate()}
+        <Card level={1} style={{ gap: spacing.md }}>
+          <Toggle
+            label="Aceptar pagos en línea"
+            value={Boolean(data?.acepta_pago_online)}
+            onValueChange={(v) => toggleAceptaPagoOnline.mutate(v)}
+            disabled={toggleAceptaPagoOnline.isPending}
+          />
+        </Card>
+      ) : null}
+
+      {isCreator ? (
+        <View style={{ gap: spacing.sm }}>
+          <Button
+            title={
+              avanzadoAbierto
+                ? "Ocultar configuración avanzada"
+                : "Configuración avanzada"
+            }
+            variant="secondary"
+            left={
+              <Icon
+                name={avanzadoAbierto ? "chevron-up" : "chevron-down"}
+                size={18}
+                color={colors.text}
+              />
+            }
+            onPress={() => setAvanzadoAbierto((v) => !v)}
+          />
+          {avanzadoAbierto ? (
+            <Card level={0} style={{ gap: spacing.sm }}>
+              <Text variant="small" muted>
+                Respaldo: pegar un access token de Mercado Pago a mano, sin
+                pasar por el botón de conectar de arriba.
+              </Text>
+              <TextField
+                value={accessToken}
+                onChangeText={setAccessToken}
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                placeholder="Access token de Mercado Pago"
               />
               <Button
-                title="Cancelar"
+                title="Guardar token"
                 variant="secondary"
-                onPress={() => {
-                  setEditable(false);
-                  setAccessToken("");
-                  if (data)
-                    setAceptaPagoOnline(data.acepta_pago_online ?? false);
-                }}
+                loading={guardarTokenManual.isPending}
+                disabled={!accessToken}
+                onPress={() => guardarTokenManual.mutate()}
               />
-            </>
-          ) : (
-            <Button
-              title="Editar"
-              variant="secondary"
-              left={
-                <Icon name="pencil-outline" size={18} color={colors.text} />
-              }
-              onPress={() => setEditable(true)}
-            />
-          )}
+            </Card>
+          ) : null}
         </View>
       ) : null}
     </Screen>
