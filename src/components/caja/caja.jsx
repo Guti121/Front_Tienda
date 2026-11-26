@@ -26,7 +26,7 @@ import {
   TextField,
   useToast,
 } from "../../ui";
-import { pesosFormat } from "../icons/functionFormat";
+import { cleanNumber, formatToCOP, pesosFormat } from "../icons/functionFormat";
 
 function Row({ label, value, strong = false, muted = false, color }) {
   const { spacing } = useTheme();
@@ -68,7 +68,7 @@ export default function Caja() {
   // --- abrir caja ---
   const [montoApertura, setMontoApertura] = useState("");
   const abrir = useMutation({
-    mutationFn: () => abrirCaja(montoApertura || "0"),
+    mutationFn: () => abrirCaja(cleanNumber(montoApertura)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["caja"] });
       setMontoApertura("");
@@ -86,7 +86,8 @@ export default function Caja() {
   const [movMonto, setMovMonto] = useState("");
   const [movMotivo, setMovMotivo] = useState("");
   const movimiento = useMutation({
-    mutationFn: () => crearMovimientoCaja(movTipo, movMonto, movMotivo.trim()),
+    mutationFn: () =>
+      crearMovimientoCaja(movTipo, cleanNumber(movMonto), movMotivo.trim()),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["caja", "resumen"] });
       setMovSheet(false);
@@ -110,7 +111,8 @@ export default function Caja() {
   const [notaCierre, setNotaCierre] = useState("");
   const [resultadoCierre, setResultadoCierre] = useState(null);
   const cerrar = useMutation({
-    mutationFn: () => cerrarCaja(montoDeclarado, notaCierre.trim()),
+    mutationFn: () =>
+      cerrarCaja(cleanNumber(montoDeclarado), notaCierre.trim()),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["caja"] });
       setCerrarSheet(false);
@@ -192,8 +194,8 @@ export default function Caja() {
             <TextField
               label="Monto de apertura"
               value={montoApertura}
-              onChangeText={(t) => setMontoApertura(t.replace(/[^0-9]/g, ""))}
-              placeholder="0"
+              onChangeText={(t) => setMontoApertura(formatToCOP(t))}
+              placeholder="$ 0"
               keyboardType="numeric"
             />
             <Button
@@ -341,8 +343,8 @@ export default function Caja() {
         <TextField
           label="Monto"
           value={movMonto}
-          onChangeText={(t) => setMovMonto(t.replace(/[^0-9]/g, ""))}
-          placeholder="0"
+          onChangeText={(t) => setMovMonto(formatToCOP(t))}
+          placeholder="$ 0"
           keyboardType="numeric"
         />
         <TextField
@@ -377,8 +379,8 @@ export default function Caja() {
         <TextField
           label="Monto contado"
           value={montoDeclarado}
-          onChangeText={(t) => setMontoDeclarado(t.replace(/[^0-9]/g, ""))}
-          placeholder="0"
+          onChangeText={(t) => setMontoDeclarado(formatToCOP(t))}
+          placeholder="$ 0"
           keyboardType="numeric"
         />
         <TextField
