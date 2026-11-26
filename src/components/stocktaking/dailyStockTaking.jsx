@@ -10,7 +10,7 @@ import { MonthPickerModal } from "../themeStyles/modalsCalendar";
 
 const now = new Date();
 
-function SummaryRow({ label, value }) {
+function SummaryRow({ label, value, tone }) {
   return (
     <View
       style={{
@@ -22,7 +22,11 @@ function SummaryRow({ label, value }) {
       <Text muted variant="small">
         {label}
       </Text>
-      <Text weight="medium" variant="small">
+      <Text
+        weight="medium"
+        variant="small"
+        color={tone === "success" || tone === "danger" ? tone : "text"}
+      >
         {value}
       </Text>
     </View>
@@ -67,6 +71,10 @@ export default function DailyStockTaking() {
   const hayConsignacion =
     Number(desglose?.consignacion?.productos_vendidos || 0) > 0;
   const hayDevoluciones = Number(resumen?.total_devoluciones || 0) > 0;
+  const hayCostoRecuperado = Number(resumen?.costo_devuelto || 0) > 0;
+  const hayPerdidaCaja = Number(resumen?.perdidas_caja || 0) > 0;
+  const haySobranteCaja = Number(resumen?.sobrantes_caja || 0) > 0;
+  const hayDiferenciasCaja = hayPerdidaCaja || haySobranteCaja;
 
   const header = (
     <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
@@ -100,18 +108,22 @@ export default function DailyStockTaking() {
         </View>
       </Card>
 
-      <Card level={0}>
-        <Text weight="bold" style={{ marginBottom: spacing.xs }}>
-          Resumen del mes
-        </Text>
-        {summaryQ.isLoading ? (
+      {summaryQ.isLoading ? (
+        <Card level={0}>
           <Loader fill={false} />
-        ) : summaryQ.isError ? (
+        </Card>
+      ) : summaryQ.isError ? (
+        <Card level={0}>
           <Text color="danger" variant="small">
             No se pudo cargar el resumen.
           </Text>
-        ) : (
-          <>
+        </Card>
+      ) : (
+        <>
+          <Card level={0}>
+            <Text weight="bold" style={{ marginBottom: spacing.xs }}>
+              Ventas del mes
+            </Text>
             <SummaryRow
               label="Productos vendidos"
               value={String(resumen?.productos_vendidos ?? 0)}
@@ -120,34 +132,76 @@ export default function DailyStockTaking() {
               label="Total ventas"
               value={pesosFormat(resumen?.total_ventas)}
             />
-            <SummaryRow
-              label="Valor Coste"
-              value={pesosFormat(resumen?.valor_al_por_mayor)}
-            />
-            <SummaryRow
-              label="Costos fijos cubiertos"
-              value={pesosFormat(resumen?.costos_fijos_cubiertos)}
-            />
             {hayDevoluciones ? (
-              <>
-                <SummaryRow
-                  label="Devoluciones"
-                  value={`- ${pesosFormat(resumen?.total_devoluciones)}`}
-                />
-                <SummaryRow
-                  label="Total ventas netas"
-                  value={pesosFormat(resumen?.total_ventas_netas)}
-                />
-              </>
+              <SummaryRow
+                label="Devoluciones"
+                value={`− ${pesosFormat(resumen?.total_devoluciones)}`}
+              />
             ) : null}
             <Divider />
             <SummaryRow
-              label="Ganancias netas"
-              value={pesosFormat(netas || 0)}
+              label="Ventas netas"
+              value={pesosFormat(resumen?.total_ventas_netas)}
             />
-          </>
-        )}
-      </Card>
+          </Card>
+
+          <Card level={0}>
+            <Text weight="bold" style={{ marginBottom: spacing.xs }}>
+              Ganancia neta
+            </Text>
+            <SummaryRow
+              label="Ventas netas"
+              value={pesosFormat(resumen?.total_ventas_netas)}
+            />
+            <SummaryRow
+              label="Costo de lo vendido"
+              value={`− ${pesosFormat(resumen?.valor_al_por_mayor)}`}
+            />
+            {hayCostoRecuperado ? (
+              <SummaryRow
+                label="Costo recuperado por devoluciones"
+                value={`+ ${pesosFormat(resumen?.costo_devuelto)}`}
+              />
+            ) : null}
+            <SummaryRow
+              label="Costos fijos cubiertos"
+              value={`− ${pesosFormat(resumen?.costos_fijos_cubiertos)}`}
+            />
+            <Divider />
+            <SummaryRow
+              label="Ganancia neta"
+              value={pesosFormat(netas || 0)}
+              tone={netas >= 0 ? "success" : "danger"}
+            />
+          </Card>
+
+          {hayDiferenciasCaja ? (
+            <Card level={0}>
+              <Text weight="bold" style={{ marginBottom: spacing.xs }}>
+                Diferencias de caja
+              </Text>
+              <Text variant="small" muted style={{ marginBottom: spacing.sm }}>
+                No afecta tu ganancia: es efectivo físico que faltó o sobró al
+                cerrar caja, no mercancía.
+              </Text>
+              {hayPerdidaCaja ? (
+                <SummaryRow
+                  label="Faltantes de caja"
+                  value={`− ${pesosFormat(resumen?.perdidas_caja)}`}
+                  tone="danger"
+                />
+              ) : null}
+              {haySobranteCaja ? (
+                <SummaryRow
+                  label="Sobrantes de caja"
+                  value={`+ ${pesosFormat(resumen?.sobrantes_caja)}`}
+                  tone="success"
+                />
+              ) : null}
+            </Card>
+          ) : null}
+        </>
+      )}
 
       {hayConsignacion ? (
         <Card level={0}>
@@ -161,10 +215,12 @@ export default function DailyStockTaking() {
           <SummaryRow
             label="Ganancia de tus productos"
             value={pesosFormat(desglose.propio.ganancia)}
+            tone={desglose.propio.ganancia < 0 ? "danger" : undefined}
           />
           <SummaryRow
-            label="Ganancia por consignación"
+            label="Ganancia de terceros"
             value={pesosFormat(desglose.consignacion.ganancia)}
+            tone={desglose.consignacion.ganancia < 0 ? "danger" : undefined}
           />
           <Divider />
           <SummaryRow
@@ -220,8 +276,31 @@ export default function DailyStockTaking() {
               {Number(item.total_devoluciones || 0) > 0 ? (
                 <SummaryRow
                   label="Devoluciones"
-                  value={`- ${pesosFormat(item.total_devoluciones)}`}
+                  value={`− ${pesosFormat(item.total_devoluciones)}`}
                 />
+              ) : null}
+              {Number(item.perdidas_caja || 0) > 0 ||
+              Number(item.sobrantes_caja || 0) > 0 ? (
+                <>
+                  <Divider />
+                  <Text muted variant="small" style={{ marginBottom: 2 }}>
+                    Caja
+                  </Text>
+                  {Number(item.perdidas_caja || 0) > 0 ? (
+                    <SummaryRow
+                      label="Faltantes de caja"
+                      value={`− ${pesosFormat(item.perdidas_caja)}`}
+                      tone="danger"
+                    />
+                  ) : null}
+                  {Number(item.sobrantes_caja || 0) > 0 ? (
+                    <SummaryRow
+                      label="Sobrantes de caja"
+                      value={`+ ${pesosFormat(item.sobrantes_caja)}`}
+                      tone="success"
+                    />
+                  ) : null}
+                </>
               ) : null}
             </Card>
           )}

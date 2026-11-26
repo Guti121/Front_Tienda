@@ -93,11 +93,17 @@ export default function StocktakingPage() {
             </Text>
             <Text variant="small" muted style={{ marginBottom: spacing.sm }}>
               Mercancía de terceros: no cuenta en tu stock ni en el valor de
-              arriba.
+              arriba. No maneja cantidad fija, así que no hay "valor de lo que
+              hay" — lo de abajo es cuánto costaría tener al menos 1 unidad de
+              cada producto.
             </Text>
             <Row
               label="Productos en consignación"
               value={String(data.consignacion.total_productos)}
+            />
+            <Row
+              label="Costo para surtir 1 de cada uno"
+              value={pesosFormat(data.consignacion.costo_surtido)}
             />
           </Card>
         ) : null}
