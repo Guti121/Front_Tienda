@@ -15,6 +15,7 @@ import { ApiError } from "../../api/http";
 import { isWeb } from "../token/localstorage";
 import { useTheme } from "../../theme/ThemeProvider";
 import {
+  Badge,
   Button,
   Card,
   Divider,
@@ -127,7 +128,7 @@ export function BillGenerateDetail({ id }) {
   const [reembolsarEfectivo, setReembolsarEfectivo] = useState(false);
   // El backend solo deja eliminar facturas al propietario y al administrador.
   const tipo = useSelector((state) => state.user.user?.typeUser);
-  const puedeEliminar = tipo === "creator" || tipo === "admin";
+  const puedeEliminarPorRol = tipo === "creator" || tipo === "admin";
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["invoice", id],
@@ -136,6 +137,12 @@ export function BillGenerateDetail({ id }) {
   });
 
   const tieneDevoluciones = (data?.devoluciones?.length ?? 0) > 0;
+  // Viene de un pedido en línea (ver crear_factura_desde_pedido en el
+  // backend) — el servidor la bloquea de todas formas, pero no tiene caso
+  // mostrar un botón que siempre va a dar error. Para eso están "Devolver" y
+  // resolver el pedido desde Pedidos.
+  const esDePedidoOnline = data?.metodo_pago === "mercadopago";
+  const puedeEliminar = puedeEliminarPorRol && !esDePedidoOnline;
 
   const abrirDevolverSheet = () => {
     setCantidadesDevolver({});
@@ -239,9 +246,18 @@ export function BillGenerateDetail({ id }) {
     <Screen scroll>
       <View style={{ gap: spacing.lg }}>
         <Card level={1}>
-          <Text variant="title" weight="bold">
-            Factura #{id}
-          </Text>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Text variant="title" weight="bold">
+              Factura #{id}
+            </Text>
+            {data.anulada ? <Badge label="Anulada" tone="danger" /> : null}
+          </View>
           <Text muted style={{ textTransform: "uppercase" }}>
             {data.tienda_nombre}
           </Text>
@@ -380,12 +396,19 @@ export function BillGenerateDetail({ id }) {
           </Text>
         ) : null}
 
-        <Button
-          title="Devolver"
-          variant="secondary"
-          left={<Icon name="undo" size={18} color={colors.text} />}
-          onPress={abrirDevolverSheet}
-        />
+        {!data.anulada ? (
+          <Button
+            title="Devolver"
+            variant="secondary"
+            left={<Icon name="undo" size={18} color={colors.text} />}
+            onPress={abrirDevolverSheet}
+          />
+        ) : (
+          <Text variant="caption" muted>
+            Esta factura fue anulada (se reembolsó sin entregar el producto) —
+            no hay nada que devolver.
+          </Text>
+        )}
 
         <Button
           title="Imprimir ticket (58mm)"

@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { listInvoices } from "../../api/billing";
 import {
-  PAYMENT_METHOD_OPTIONS,
+  ALL_PAYMENT_METHODS,
   paymentMethodLabel,
 } from "../../constants/payments";
 import { ModalCalendar } from "../themeStyles/modalsCalendar";
@@ -205,6 +205,9 @@ export default function BillsGenerate() {
                         gap: spacing.sm,
                       }}
                     >
+                      {item.anulada ? (
+                        <Badge label="Anulada" tone="danger" />
+                      ) : null}
                       {Number(item.descuento_porcentaje || 0) > 0 ? (
                         <Badge
                           label={`-${Number(item.descuento_porcentaje)}%`}
@@ -264,7 +267,7 @@ export default function BillsGenerate() {
             <Icon name="check" size={20} color={colors.primary} />
           ) : null}
         </Pressable>
-        {PAYMENT_METHOD_OPTIONS.map((o) => (
+        {ALL_PAYMENT_METHODS.map((o) => (
           <View key={o.value}>
             <Divider />
             <Pressable
