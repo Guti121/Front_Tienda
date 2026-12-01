@@ -37,8 +37,9 @@ function facturaHtml(f, id) {
     .map((it, i) => {
       const pct = Number(it.descuento_porcentaje || 0);
       const cantidad = pct > 0 ? `${it.cantidad} (-${pct}%)` : it.cantidad;
+      const ref = it.numero_producto ? ` (Ref. #${it.numero_producto})` : "";
       return (
-        `<tr><td>${i + 1}</td><td>${it.nombre_producto}</td><td>${cantidad}</td>` +
+        `<tr><td>${i + 1}</td><td>${it.nombre_producto}${ref}</td><td>${cantidad}</td>` +
         `<td>${pesosFormat(it.valor_und)}</td><td>${it.subtotal_cop}</td></tr>`
       );
     })
@@ -73,8 +74,9 @@ function ticketHtml58mm(f, id) {
     .map((it) => {
       const pct = Number(it.descuento_porcentaje || 0);
       const talla = it.talla_nombre ? ` · Talla ${it.talla_nombre}` : "";
+      const ref = it.numero_producto ? ` · Ref. #${it.numero_producto}` : "";
       return `
-        <div class="item-nombre">${it.nombre_producto}${talla}</div>
+        <div class="item-nombre">${it.nombre_producto}${talla}${ref}</div>
         <div class="row">
           <span>${it.cantidad} x ${pesosFormat(it.valor_und)}${pct > 0 ? ` (-${pct}%)` : ""}</span>
           <span>${it.subtotal_cop}</span>
@@ -287,6 +289,11 @@ export function BillGenerateDetail({ id }) {
                 {i > 0 ? <Divider /> : null}
                 <View style={{ padding: spacing.md, gap: spacing.xxs }}>
                   <Text weight="medium">{it.nombre_producto}</Text>
+                  {it.numero_producto ? (
+                    <Text variant="small" muted>
+                      Ref. #{it.numero_producto}
+                    </Text>
+                  ) : null}
                   <View
                     style={{
                       flexDirection: "row",
@@ -462,6 +469,11 @@ export function BillGenerateDetail({ id }) {
             >
               <View style={{ flex: 1 }}>
                 <Text>{it.nombre_producto}</Text>
+                {it.numero_producto ? (
+                  <Text variant="caption" muted>
+                    Ref. #{it.numero_producto}
+                  </Text>
+                ) : null}
                 <Text variant="caption" muted>
                   Disponible para devolver: {disponible} u.
                 </Text>

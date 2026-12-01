@@ -60,11 +60,11 @@ export const NAV = {
     icon: "archive-outline",
     roles: ["creator", "admin"],
   },
-  pedidosDrawer: {
-    title: "Pedidos",
-    icon: "truck-delivery-outline",
-    roles: ["creator", "admin", "worker"],
-  },
+  // "Pedidos" vive en su propia pila fuera de las tabs (ver app/pedidos/),
+  // NO como entrada de este NAV: así el botón atrás funciona de verdad
+  // (dashboard -> sección -> atrás vuelve al dashboard), cosa que las tabs
+  // no garantizan entre sí. El acceso se arma a mano en more.jsx y en el
+  // home (app/drawer/index.jsx), apuntando directo a "/pedidos".
   stocktaking: {
     title: "Inventario",
     icon: "clipboard-list-outline",

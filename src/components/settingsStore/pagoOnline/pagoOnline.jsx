@@ -65,6 +65,18 @@ export default function PagoOnline() {
       ),
   });
 
+  const toggleAceptaContraEntrega = useMutation({
+    mutationFn: (value) =>
+      updatePagoOnlineConfig({ acepta_contra_entrega: value }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pagoOnlineConfig"] });
+    },
+    onError: (err) =>
+      toast.error(
+        err instanceof ApiError ? err.message : "No se pudo actualizar.",
+      ),
+  });
+
   const guardarTokenManual = useMutation({
     mutationFn: () =>
       updatePagoOnlineConfig({ mercadopago_access_token: accessToken }),
@@ -215,6 +227,22 @@ export default function PagoOnline() {
             onValueChange={(v) => toggleAceptaPagoOnline.mutate(v)}
             disabled={toggleAceptaPagoOnline.isPending}
           />
+        </Card>
+      ) : null}
+
+      {isCreator ? (
+        <Card level={1} style={{ gap: spacing.md }}>
+          <Toggle
+            label="Aceptar pago contra entrega"
+            value={Boolean(data?.acepta_contra_entrega)}
+            onValueChange={(v) => toggleAceptaContraEntrega.mutate(v)}
+            disabled={toggleAceptaContraEntrega.isPending}
+          />
+          <Text variant="small" muted>
+            No necesita conectar ninguna cuenta — el cliente paga en efectivo
+            al recibir, y tu equipo hace el seguimiento desde "Contra
+            entrega".
+          </Text>
         </Card>
       ) : null}
 

@@ -15,14 +15,29 @@ const ROLE_LABEL = {
 };
 
 // Accesos rápidos del home. `roles` filtra por tipo de usuario; `route` es la
-// pantalla destino dentro de /drawer.
-const ACTIONS = [
+// pantalla destino dentro de /drawer. `featured` saca la tarjeta de la
+// grilla normal y la pone arriba, ancha y con su propio color — para las
+// dos acciones de uso diario (facturar, ver pedidos). Cada una usa `path`
+// (ruta absoluta completa) en vez de `route` porque "Pedidos" vive en su
+// propia pila (app/pedidos/), no dentro de /drawer/ como el resto.
+const FEATURED_ACTIONS = [
   {
-    route: "billDrawer",
+    path: "/drawer/billDrawer",
     label: "Facturar",
     icon: "cash-register",
     roles: ["creator", "admin", "worker"],
+    tone: "success",
   },
+  {
+    path: "/pedidos",
+    label: "Pedidos",
+    icon: "view-dashboard-outline",
+    roles: ["creator", "admin", "worker"],
+    tone: "primary",
+  },
+];
+
+const ACTIONS = [
   {
     route: "productsDrawer",
     label: "Productos",
@@ -85,6 +100,7 @@ export default function Home() {
   }, []);
 
   const actions = ACTIONS.filter((a) => a.roles.includes(role));
+  const featured = FEATURED_ACTIONS.filter((a) => a.roles.includes(role));
 
   return (
     <Screen scroll>
@@ -100,6 +116,42 @@ export default function Home() {
             <Badge label={ROLE_LABEL[role] || "Sin rol"} tone="brand" />
           </View>
         </Card>
+
+        {featured.length > 0 ? (
+          <View style={{ gap: spacing.sm }}>
+            {featured.map((a) => (
+              <Pressable
+                key={a.path}
+                onPress={() => router.push(a.path)}
+                style={({ pressed }) => ({
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: spacing.md,
+                  backgroundColor: colors[a.tone],
+                  borderRadius: radii.lg,
+                  padding: spacing.lg,
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: radii.md,
+                    backgroundColor: "rgba(255,255,255,0.2)",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Icon name={a.icon} size={26} color="#fff" />
+                </View>
+                <Text variant="subtitle" weight="bold" color="#fff">
+                  {a.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
         <View>
           <Text

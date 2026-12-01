@@ -97,6 +97,10 @@ export default function RootLayout() {
                   name="stockTaking"
                   options={{ presentation: "card", headerShown: false }}
                 />
+                <Stack.Screen
+                  name="pedidos"
+                  options={{ presentation: "card", headerShown: false }}
+                />
               </Stack>
             </ToastProvider>
           </ThemeProvider>

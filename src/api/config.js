@@ -12,6 +12,11 @@ export const CATALOG_WEB_URL = (
 export const catalogUrl = (storeName) =>
   `${CATALOG_WEB_URL}/${encodeURIComponent(storeName ?? "")}`;
 
+// Página pública (sin login) del seguimiento de un pedido contra entrega —
+// el link que el staff le manda al cliente por WhatsApp.
+export const pedidoContraEntregaUrl = (storeName, referencia) =>
+  `${CATALOG_WEB_URL}/${encodeURIComponent(storeName ?? "")}/pedido-contra-entrega/${encodeURIComponent(referencia ?? "")}`;
+
 // El backend a veces devuelve rutas de imagen relativas ("/productos/x.jpg",
 // p. ej. en `imagen_principal`/`image_principal`), que <Image> no sabe resolver
 // porque el origen del front != origen del back. Esto las vuelve absolutas.

@@ -28,10 +28,27 @@ export default function More() {
   const toast = useToast();
   const role = user?.typeUser;
 
-  // Pantallas secundarias (no `primary`) permitidas para el rol.
+  // Pantallas secundarias (no `primary`, no `hidden`) permitidas para el
+  // rol. `hidden` es para rutas que siguen existiendo (otra pantalla
+  // navega ahí) pero no deben salir acá como una entrada suelta más.
   const items = Object.entries(NAV)
-    .filter(([, cfg]) => !cfg.primary && role && cfg.roles.includes(role))
-    .map(([name, cfg]) => ({ name, ...cfg }));
+    .filter(
+      ([, cfg]) =>
+        !cfg.primary && !cfg.hidden && role && cfg.roles.includes(role),
+    )
+    .map(([name, cfg]) => ({ name, ...cfg, route: `/drawer/${name}` }));
+
+  // "Pedidos" vive en su propia pila (app/pedidos/), fuera de NAV — se
+  // agrega a mano acá para no mezclar rutas de otra pila con `/drawer/`.
+  const PEDIDOS_ROLES = ["creator", "admin", "worker"];
+  if (role && PEDIDOS_ROLES.includes(role)) {
+    items.unshift({
+      name: "pedidos",
+      title: "Pedidos",
+      icon: "view-dashboard-outline",
+      route: "/pedidos",
+    });
+  }
 
   const onLogout = async () => {
     try {
@@ -66,7 +83,7 @@ export default function More() {
                 <ListItem
                   icon={it.icon}
                   title={it.title}
-                  onPress={() => router.push(`/drawer/${it.name}`)}
+                  onPress={() => router.push(it.route)}
                 />
               </View>
             ))}
