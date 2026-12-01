@@ -330,6 +330,9 @@ export default function DetailProduct({ id }) {
                 : "—"
             }
           />
+          {product.distribuidor_nombre ? (
+            <Row label="Distribuidor" value={product.distribuidor_nombre} />
+          ) : null}
           {product.es_consignacion ? (
             <Row label="Stock" value="Sin control (consignación)" strong />
           ) : (

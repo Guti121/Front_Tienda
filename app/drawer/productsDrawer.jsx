@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import ProductView from "../../src/components/colletion/product/product";
 import TypeProductView from "../../src/components/colletion/typeProduct/typeProduct";
 import CategoryView from "../../src/components/colletion/category/category";
+import DistribuidorView from "../../src/components/colletion/distribuidor/distribuidor";
 import { useUserCAAuthRedirect } from "../../src/redux/viewsPermissions";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { Text } from "../../src/ui";
@@ -12,12 +13,14 @@ const TABS = [
   ["product", "Productos"],
   ["type", "Tipos"],
   ["category", "Categorías"],
+  ["distribuidor", "Distribuidores"],
 ];
 
 const VIEWS = {
   product: ProductView,
   type: TypeProductView,
   category: CategoryView,
+  distribuidor: DistribuidorView,
 };
 
 // Cambia entre el listado de productos y el de tipos de producto.

@@ -9,6 +9,7 @@ import {
   formatToCOP,
 } from "../../src/components/icons/functionFormat";
 import ImagePickerWeb from "../../src/components/colletion/componentWebimage";
+import { DistribuidorField } from "../../src/components/colletion/distribuidor/distribuidorPicker";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import {
   Button,
@@ -47,6 +48,17 @@ export default function EditProduct() {
   const [valor, setValor] = useState(formatToCOP(String(parsed.valor ?? "")));
   const [detalles, setDetalles] = useState(parsed.detalles || "");
   const [publicar, setPublicar] = useState(Boolean(parsed.publicar));
+  // Al editar solo se conoce el id + el texto ya armado (distribuidor_nombre).
+  // Solo el creador recibe estos datos en el detalle: si no vinieron, el
+  // campo no se muestra, y en ningún caso se envía si no se tocó (si no, un
+  // admin borraría sin querer el distribuidor al guardar otro cambio).
+  const puedeVerDistribuidor = "distribuidor" in parsed;
+  const [distribuidorTocado, setDistribuidorTocado] = useState(false);
+  const [distribuidor, setDistribuidor] = useState(
+    parsed.distribuidor
+      ? { id: parsed.distribuidor, label: parsed.distribuidor_nombre }
+      : null,
+  );
   const [images, setImages] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -66,6 +78,10 @@ export default function EditProduct() {
         fd.append("valor", numericValor);
         fd.append("detalles", detalles);
         fd.append("publicar", publicar);
+        if (distribuidorTocado) {
+          // "" = sin distribuidor (el backend lo toma como null).
+          fd.append("distribuidor", distribuidor ? String(distribuidor.id) : "");
+        }
         appendImages(fd, images);
         await patchProductForm(parsed.id, fd);
       } else {
@@ -74,6 +90,9 @@ export default function EditProduct() {
           valor: numericValor,
           detalles,
           publicar,
+          ...(distribuidorTocado
+            ? { distribuidor: distribuidor ? distribuidor.id : null }
+            : {}),
         });
       }
       await queryClient.invalidateQueries({ queryKey: ["product"] });
@@ -105,6 +124,16 @@ export default function EditProduct() {
           numberOfLines={4}
           inputStyle={{ minHeight: 90, textAlignVertical: "top" }}
         />
+
+        {puedeVerDistribuidor ? (
+          <DistribuidorField
+            value={distribuidor}
+            onChange={(d) => {
+              setDistribuidor(d);
+              setDistribuidorTocado(true);
+            }}
+          />
+        ) : null}
 
         <Card level={0}>
           <Toggle

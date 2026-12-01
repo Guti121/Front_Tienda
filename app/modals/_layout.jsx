@@ -67,6 +67,14 @@ export default function ModalsLayout() {
           title: "Crear Categoría",
         }}
       />
+      <Stack.Screen
+        name="modalAddDistribuidorDrawer"
+        options={{
+          presentation: "modal",
+          animation: "fade",
+          title: "Crear Distribuidor",
+        }}
+      />
     </Stack>
   );
 }

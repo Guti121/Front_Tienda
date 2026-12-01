@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 
 import { createProduct, listTypeProducts } from "../../api/products";
+import { DistribuidorField } from "./distribuidor/distribuidorPicker";
 import { suggestRetailPrice } from "../../api/pricing";
 import { ApiError } from "../../api/http";
 import { cleanNumber, formatToCOP, pesosFormat } from "../icons/functionFormat";
@@ -111,6 +112,8 @@ export function AddProductsColletion() {
   // combinarse con tallas.
   const [esConsignacion, setEsConsignacion] = useState(false);
   const [tipo, setTipo] = useState(null);
+  // Opcional: quién trajo el producto (aplica a normal y consignación).
+  const [distribuidor, setDistribuidor] = useState(null);
   const [publicar, setPublicar] = useState(false);
   const [percent, setPercent] = useState("");
   const [addCF, setAddCF] = useState(false);
@@ -197,6 +200,7 @@ export function AddProductsColletion() {
     setTallas([{ talla: "", stock: "" }]);
     setEsConsignacion(false);
     setTipo(null);
+    setDistribuidor(null);
     setPublicar(false);
     setPercent("");
     setAddCF(false);
@@ -244,6 +248,7 @@ export function AddProductsColletion() {
       fd.append("unidades_disponibles", String(unidades));
     }
     fd.append("es_consignacion", String(esConsignacion));
+    if (distribuidor) fd.append("distribuidor", String(distribuidor.id));
     fd.append("publicar", String(publicar));
     images.forEach((img, i) => {
       if (img?.file) {
@@ -478,6 +483,8 @@ export function AddProductsColletion() {
             onPress={() => setPickerOpen(true)}
           />
         </View>
+
+        <DistribuidorField value={distribuidor} onChange={setDistribuidor} />
 
         <Card level={0}>
           <Toggle
